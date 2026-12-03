@@ -1,0 +1,2413 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulateur GTB / GTC — Scénarios Guidés & Évaluation</title>
+<style>
+  :root {
+    --bg-main: #120e1b;
+    --bg-card: #1b1626;
+    --bg-card-hover: #231d31;
+    --bg-elevated: #272036;
+    --border-subtle: rgba(255, 255, 255, 0.09);
+    --border-strong: rgba(255, 255, 255, 0.18);
+    --text-primary: #f8fafc;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+    --green: #7ce352;
+    --green-bg: rgba(124, 227, 82, 0.14);
+    --green-border: rgba(124, 227, 82, 0.45);
+    --amber: #f59e0b;
+    --amber-bg: rgba(245, 158, 11, 0.14);
+    --amber-border: rgba(245, 158, 11, 0.45);
+    --red: #ef4444;
+    --red-bg: rgba(239, 68, 68, 0.15);
+    --red-border: rgba(239, 68, 68, 0.5);
+    --blue: #38bdf8;
+    --purple: #a855f7;
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background-color: var(--bg-main);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+  }
+
+  /* Barre supérieure pédagogique & navigation */
+  .top-bar {
+    background: #0d0a14;
+    border-bottom: 1px solid var(--border-subtle);
+    padding: 10px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+
+  .brand-group {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .brand-badge {
+    background: linear-gradient(135deg, #2e2442, #1f182e);
+    border: 1px solid var(--border-strong);
+    color: var(--green);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    padding: 5px 10px;
+    border-radius: 999px;
+    text-transform: uppercase;
+  }
+
+  .mode-tabs {
+    display: flex;
+    gap: 6px;
+    background: #171222;
+    padding: 4px;
+    border-radius: 10px;
+    border: 1px solid var(--border-subtle);
+  }
+
+  .mode-tab {
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 7px 13px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .mode-tab:hover {
+    color: var(--text-primary);
+    background: rgba(255, 255, 255, 0.05);
+  }
+
+  .mode-tab.active {
+    background: #2b233d;
+    color: var(--text-primary);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  }
+
+  .mode-tab .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--text-muted);
+  }
+
+  .mode-tab.has-alert .dot {
+    background: var(--red);
+    box-shadow: 0 0 8px var(--red);
+    animation: pulse 1.5s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.45; transform: scale(1.25); }
+  }
+
+  .eval-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .learner-chip {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .learner-chip input {
+    background: transparent;
+    border: none;
+    color: var(--text-primary);
+    font-size: 12px;
+    font-weight: 600;
+    width: 135px;
+    outline: none;
+    border-bottom: 1px dashed rgba(255,255,255,0.25);
+  }
+
+  .btn {
+    border: 1px solid var(--border-strong);
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 7px 13px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.15s ease;
+  }
+
+  .btn:hover {
+    background: #332a47;
+  }
+
+  .btn-primary {
+    background: var(--green);
+    color: #0d130a;
+    border-color: var(--green);
+  }
+
+  .btn-primary:hover {
+    background: #8ef065;
+  }
+
+  .btn-amber {
+    background: var(--amber-bg);
+    color: var(--amber);
+    border-color: var(--amber-border);
+  }
+
+  /* Bandeau scénario guidé */
+  .scenario-banner {
+    background: linear-gradient(90deg, #1d162b 0%, #241b36 50%, #1d162b 100%);
+    border-bottom: 1px solid var(--border-subtle);
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .scenario-info {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex: 1;
+    min-width: 280px;
+  }
+
+  .step-pill {
+    background: rgba(168, 85, 247, 0.2);
+    border: 1px solid rgba(168, 85, 247, 0.45);
+    color: #d8b4fe;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .scenario-text h4 {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 2px;
+  }
+
+  .scenario-text p {
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  .scenario-progress {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .score-box {
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px solid var(--border-subtle);
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .score-box span {
+    color: var(--green);
+    font-size: 14px;
+  }
+
+  /* Conteneur principal des vues GTB */
+  .main-viewport {
+    max-width: 1400px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 22px 24px 40px;
+    flex: 1;
+  }
+
+  .view-header {
+    text-align: center;
+    margin-bottom: 20px;
+  }
+
+  .view-header.split {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    text-align: left;
+  }
+
+  .mode-pill {
+    display: inline-block;
+    background: #231c33;
+    border: 1px solid var(--border-subtle);
+    color: #c4b5fd;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    padding: 5px 14px;
+    border-radius: 999px;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+  }
+
+  .mode-pill.green-accent {
+    color: var(--green);
+  }
+
+  .view-title {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #ffffff;
+  }
+
+  /* Grille KPI supérieure */
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+
+  .kpi-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    text-align: center;
+  }
+
+  .kpi-card.stacked {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .kpi-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+
+  .kpi-value {
+    font-size: 21px;
+    font-weight: 800;
+    color: var(--text-primary);
+  }
+
+  .kpi-value.green { color: var(--green); }
+  .kpi-value.amber { color: var(--amber); }
+  .kpi-value.red { color: var(--red); }
+
+  /* Panneaux génériques */
+  .panel {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 14px;
+    padding: 18px;
+  }
+
+  .panel-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+
+  .grid-map {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 18px;
+  }
+
+  /* MODE 01 : Carte & Liste des sites */
+  .summary-bar {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    padding: 14px 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .summary-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .summary-item strong {
+    font-size: 20px;
+  }
+
+  .map-container {
+    background: #151120;
+    border: 1px solid var(--border-subtle);
+    border-radius: 14px;
+    position: relative;
+    min-height: 390px;
+    overflow: hidden;
+  }
+
+  .site-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .site-row {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    padding: 15px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .site-row:hover {
+    background: var(--bg-card-hover);
+    border-color: var(--border-strong);
+  }
+
+  .site-row.alert-highlight {
+    border-color: var(--red-border);
+    background: linear-gradient(90deg, rgba(239,68,68,0.12), var(--bg-card));
+  }
+
+  .badge-status {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 999px;
+    text-transform: lowercase;
+  }
+
+  .badge-status.ok { background: var(--green); color: #0a1406; }
+  .badge-status.warn { background: var(--amber); color: #1a1102; }
+  .badge-status.crit { background: var(--red); color: #ffffff; }
+
+  /* MODE 03 : Alarmes & Prédiction */
+  .alarm-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .alarm-card {
+    border-radius: 12px;
+    padding: 15px 16px;
+    border: 1.5px solid var(--border-subtle);
+    background: rgba(255, 255, 255, 0.02);
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    position: relative;
+  }
+
+  .alarm-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+  }
+
+  .alarm-card.crit {
+    border-color: var(--red);
+    background: linear-gradient(135deg, rgba(239, 68, 68, 0.16), rgba(27, 22, 38, 0.95));
+  }
+
+  .alarm-card.maj {
+    border-color: var(--amber);
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(27, 22, 38, 0.95));
+  }
+
+  .alarm-card.warn {
+    border-color: #d97706;
+    background: linear-gradient(135deg, rgba(217, 119, 6, 0.12), rgba(27, 22, 38, 0.95));
+  }
+
+  .alarm-card.assigned {
+    border-color: var(--green);
+    background: linear-gradient(135deg, rgba(124, 227, 82, 0.12), rgba(27, 22, 38, 0.95));
+  }
+
+  .alarm-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+
+  .sev-pill {
+    font-size: 10px;
+    font-weight: 800;
+    padding: 3px 9px;
+    border-radius: 999px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .sev-pill.crit { background: var(--red); color: #fff; }
+  .sev-pill.maj { background: var(--amber); color: #181002; }
+  .sev-pill.warn { background: #f59e0b; color: #181002; }
+  .sev-pill.ok { background: var(--green); color: #0a1406; }
+
+  .alarm-equip {
+    font-size: 16px;
+    font-weight: 800;
+    margin-bottom: 4px;
+  }
+
+  .alarm-desc {
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+
+  .alarm-footer {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+  }
+
+  .gauges-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-top: 14px;
+  }
+
+  .gauge-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 14px;
+    padding: 16px;
+    text-align: center;
+  }
+
+  /* MODE 04 : Confort & CVC */
+  .zone-row {
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+
+  .zone-row:last-child {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: none;
+  }
+
+  .zone-title {
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .zone-bars {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+  }
+
+  .mini-metric {
+    background: rgba(0, 0, 0, 0.22);
+    border-radius: 8px;
+    padding: 7px 10px;
+  }
+
+  .mini-metric-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin-bottom: 5px;
+  }
+
+  .bar-track {
+    height: 10px;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 5px;
+    overflow: hidden;
+    display: flex;
+    gap: 2px;
+  }
+
+  .cvc-loop-card {
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    padding: 13px 16px;
+    margin-bottom: 12px;
+  }
+
+  .cvc-loop-card:last-child {
+    margin-bottom: 0;
+  }
+
+  .cvc-loop-title {
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    color: #ffffff;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .cvc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 20px;
+    font-size: 12.5px;
+  }
+
+  .cvc-item {
+    display: flex;
+    justify-content: space-between;
+    color: var(--text-secondary);
+  }
+
+  .cvc-item strong {
+    color: var(--text-primary);
+  }
+
+  /* Modale d'attribution de technicien */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(7, 5, 12, 0.82);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 20px;
+  }
+
+  .modal-backdrop.open {
+    display: flex;
+  }
+
+  .modal {
+    background: #1b1627;
+    border: 1px solid var(--border-strong);
+    border-radius: 16px;
+    max-width: 780px;
+    width: 100%;
+    max-height: 92vh;
+    overflow-y: auto;
+    padding: 22px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+  }
+
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .step-box {
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+
+  .step-box-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+
+  .step-badge {
+    background: rgba(168, 85, 247, 0.2);
+    border: 1px solid rgba(168, 85, 247, 0.45);
+    color: #d8b4fe;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+  }
+
+  .diag-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+
+  .diag-option {
+    background: #120e1b;
+    border: 1px solid var(--border-subtle);
+    border-radius: 9px;
+    padding: 10px 12px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-align: left;
+  }
+
+  .diag-option:hover {
+    border-color: var(--border-strong);
+    background: #191326;
+  }
+
+  .diag-option.selected {
+    border-color: var(--purple);
+    background: rgba(168, 85, 247, 0.14);
+  }
+
+  .diag-option-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 2px;
+  }
+
+  .diag-option-desc {
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+
+  .tech-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+    margin: 10px 0 14px;
+  }
+
+  .tech-option {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .tech-option:hover {
+    background: rgba(255, 255, 255, 0.07);
+  }
+
+  .tech-option.selected {
+    border-color: var(--green);
+    background: rgba(124, 227, 82, 0.12);
+  }
+
+  .tech-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .tech-name {
+    font-size: 13.5px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .tech-spec {
+    font-size: 11.5px;
+    color: var(--text-secondary);
+  }
+
+  .tech-constraints {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .tech-pills {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .mini-pill {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.07);
+    color: var(--text-secondary);
+  }
+
+  .mini-pill.ok {
+    background: var(--green-bg);
+    color: var(--green);
+  }
+
+  .mini-pill.warn {
+    background: var(--amber-bg);
+    color: var(--amber);
+  }
+
+  .mini-pill.busy {
+    background: var(--red-bg);
+    color: var(--red);
+  }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .form-group label {
+    display: block;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 5px;
+  }
+
+  .form-group select,
+  .form-group input,
+  .form-group textarea {
+    width: 100%;
+    background: #120e1b;
+    border: 1px solid var(--border-strong);
+    color: var(--text-primary);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 12.5px;
+    font-family: inherit;
+  }
+
+  .feedback-toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: #231c33;
+    border-left: 4px solid var(--green);
+    border-top: 1px solid var(--border-strong);
+    border-right: 1px solid var(--border-strong);
+    border-bottom: 1px solid var(--border-strong);
+    padding: 14px 18px;
+    border-radius: 10px;
+    max-width: 400px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+    z-index: 120;
+    display: none;
+  }
+
+  .feedback-toast.show {
+    display: block;
+  }
+
+  .feedback-toast.error {
+    border-left-color: var(--amber);
+  }
+
+  /* Vue cachée */
+  .view-section {
+    display: none;
+  }
+
+  .view-section.active {
+    display: block;
+  }
+
+  /* =========================================================
+     STYLES D'IMPRESSION / EXPORT PDF DE LA FICHE D'ÉVALUATION
+     ========================================================= */
+  #pdf-report-sheet {
+    display: none;
+  }
+
+  @media print {
+    @page {
+      size: A4 portrait;
+      margin: 15mm;
+    }
+
+    body {
+      background: #ffffff !important;
+      color: #0f172a !important;
+      font-family: 'Segoe UI', Arial, sans-serif;
+    }
+
+    .top-bar,
+    .scenario-banner,
+    .main-viewport,
+    .modal-backdrop,
+    .feedback-toast {
+      display: none !important;
+    }
+
+    #pdf-report-sheet {
+      display: block !important;
+      width: 100%;
+      color: #0f172a;
+    }
+
+    .pdf-header {
+      border-bottom: 2px solid #1e293b;
+      padding-bottom: 12px;
+      margin-bottom: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+
+    .pdf-header h1 {
+      font-size: 19pt;
+      color: #0f172a;
+      margin-bottom: 4px;
+    }
+
+    .pdf-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 12px;
+      margin-bottom: 18px;
+      font-size: 10pt;
+    }
+
+    .pdf-score-banner {
+      background: #f1f5f9;
+      border-left: 4px solid #16a34a;
+      padding: 12px 16px;
+      margin-bottom: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .pdf-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 18px;
+      font-size: 9.5pt;
+    }
+
+    .pdf-table th {
+      background: #1e293b;
+      color: #ffffff;
+      text-align: left;
+      padding: 8px 10px;
+      border: 1px solid #1e293b;
+    }
+
+    .pdf-table td {
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      vertical-align: top;
+    }
+
+    .pdf-table tr:nth-child(even) td {
+      background: #f8fafc;
+    }
+
+    .pdf-footer {
+      margin-top: 28px;
+      padding-top: 12px;
+      border-top: 1px solid #cbd5e1;
+      display: flex;
+      justify-content: space-between;
+      font-size: 9pt;
+      color: #475569;
+    }
+
+    .signature-box {
+      margin-top: 24px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .sig-cell {
+      border: 1px solid #94a3b8;
+      border-radius: 4px;
+      height: 75px;
+      padding: 8px 10px;
+      font-size: 9pt;
+      color: #475569;
+    }
+  }
+</style>
+</head>
+<body>
+
+  <!-- BARRE SUPÉRIEURE -->
+  <header class="top-bar">
+    <div class="brand-group">
+      <span class="brand-badge">SIMULATEUR GTB / GTC</span>
+      <nav class="mode-tabs" id="modeTabs">
+        <button class="mode-tab" data-view="mode1" onclick="switchView('mode1')">
+          <span class="dot"></span> Mode 01 • Sites
+        </button>
+        <button class="mode-tab" data-view="mode2" onclick="switchView('mode2')">
+          <span class="dot"></span> Mode 02 • Énergie
+        </button>
+        <button class="mode-tab active has-alert" data-view="mode3" onclick="switchView('mode3')">
+          <span class="dot"></span> Mode 03 • Alarmes
+        </button>
+        <button class="mode-tab" data-view="mode4" onclick="switchView('mode4')">
+          <span class="dot"></span> Mode 04 • CVC
+        </button>
+      </nav>
+    </div>
+
+    <div class="eval-controls">
+      <div class="learner-chip">
+        <span>Apprenant :</span>
+        <input type="text" id="learnerName" value="Alex Martin" placeholder="Nom Prénom">
+      </div>
+      <button class="btn" onclick="resetSimulation()">Réinitialiser</button>
+      <button class="btn btn-primary" onclick="exportPDF()">Télécharger Bilan PDF</button>
+    </div>
+  </header>
+
+  <!-- BANDEAU SCÉNARIO GUIDÉ D'ÉVALUATION -->
+  <section class="scenario-banner">
+    <div class="scenario-info">
+      <span class="step-pill" id="stepCounter">ÉTAPE 1 / 4</span>
+      <div class="scenario-text">
+        <h4 id="scenarioTitle">Chargement du scénario...</h4>
+        <p id="scenarioInstruction">Analyse en cours...</p>
+      </div>
+    </div>
+    <div class="scenario-progress">
+      <div class="score-box">Score : <span id="scoreDisplay">0</span> / 100 pts</div>
+      <button class="btn btn-amber" id="hintBtn" onclick="showHint()">Indice pédagogique</button>
+    </div>
+  </section>
+
+  <!-- ZONE PRINCIPALE DES 4 VUES GTB -->
+  <main class="main-viewport">
+
+    <!-- =========================================================
+         MODE 01 : SUPERVISION MULTI-SITES
+         ========================================================= -->
+    <section id="view-mode1" class="view-section">
+      <div class="view-header" style="text-align:left;">
+        <span class="mode-pill">MODE 01 • SUPERVISION MULTI-SITES</span>
+        <h1 class="view-title">Cartographie &amp; État des Sites</h1>
+      </div>
+
+      <div class="summary-bar">
+        <div class="summary-item"><span style="color:var(--green);">●</span> <strong>45</strong> SITES LIVE</div>
+        <div class="summary-item"><strong>42</strong> OPÉRATIONNELS</div>
+        <div class="summary-item" style="color:var(--amber);">▲ <strong>2</strong> À SURVEILLER</div>
+        <div class="summary-item" style="color:var(--red);" id="m1AlertCount">▲ <strong>1</strong> ALERTE</div>
+        <div class="summary-item"><strong>328 kW</strong></div>
+      </div>
+
+      <div class="grid-map">
+        <div class="map-container">
+          <!-- Cartographie SVG stylisée fidèle à la maquette -->
+          <svg viewBox="0 0 600 400" width="100%" height="100%" style="display:block;">
+            <rect width="600" height="400" fill="#14101f"/>
+            <!-- Polygone urbain -->
+            <polygon points="180,90 270,65 370,75 430,150 450,240 410,330 290,355 170,310 135,210" fill="#231c35" stroke="#31274a" stroke-width="2"/>
+            <!-- Réseau routier -->
+            <g stroke="#2d2444" stroke-width="1.5" fill="none">
+              <path d="M40,120 Q220,180 560,110"/>
+              <path d="M60,290 Q280,220 550,310"/>
+              <path d="M220,20 Q260,200 210,385"/>
+              <path d="M360,15 Q320,210 390,390"/>
+              <circle cx="290" cy="205" r="75"/>
+              <circle cx="290" cy="205" r="125"/>
+            </g>
+            <!-- Marqueurs sites -->
+            <!-- Verts -->
+            <g transform="translate(210,130)"><circle r="10" fill="rgba(124,227,82,0.25)"/><circle r="5.5" fill="#7ce352"/></g>
+            <g transform="translate(245,145)"><circle r="10" fill="rgba(124,227,82,0.25)"/><circle r="5.5" fill="#7ce352"/></g>
+            <g transform="translate(295,195)"><circle r="11" fill="rgba(124,227,82,0.3)"/><circle r="6" fill="#7ce352"/></g>
+            <g transform="translate(225,305)"><circle r="10" fill="rgba(124,227,82,0.25)"/><circle r="5.5" fill="#7ce352"/></g>
+            <!-- Oranges -->
+            <g transform="translate(160,195)"><circle r="10" fill="rgba(245,158,11,0.25)"/><circle r="5.5" fill="#f59e0b"/></g>
+            <g transform="translate(275,180)"><circle r="10" fill="rgba(245,158,11,0.25)"/><circle r="5.5" fill="#f59e0b"/></g>
+            <!-- Rouges -->
+            <g transform="translate(340,125)"><circle r="11" fill="rgba(239,68,68,0.3)"/><circle r="6" fill="#ef4444"/></g>
+            <g transform="translate(405,125)"><circle r="11" fill="rgba(239,68,68,0.3)"/><circle r="6" fill="#ef4444"/></g>
+            <g id="mapPinPoleTech" transform="translate(365,215)">
+              <circle r="14" fill="rgba(239,68,68,0.35)"/>
+              <circle r="7" fill="#ef4444"/>
+              <text x="12" y="4" fill="#fca5a5" font-size="11" font-weight="bold">Pôle Technique</text>
+            </g>
+          </svg>
+        </div>
+
+        <div class="site-list">
+          <div class="site-row" onclick="inspectSite('Mairie Centrale')">
+            <div>
+              <strong style="font-size:15px;">Mairie Centrale</strong>
+              <div style="font-size:11.5px; color:var(--text-secondary);">Automate Wago PFC200 • CTA-01</div>
+            </div>
+            <span class="badge-status ok">operational</span>
+            <div style="text-align:right;">
+              <div style="font-weight:700;">78 kW</div>
+              <div style="font-size:12px; color:var(--green);">Modbus OK</div>
+            </div>
+          </div>
+
+          <div class="site-row" onclick="inspectSite('École Pasteur')">
+            <div>
+              <strong style="font-size:15px;">École Pasteur</strong>
+              <div style="font-size:11.5px; color:var(--text-secondary);">Sous-station Chaufferie Gaz 02</div>
+            </div>
+            <span class="badge-status warn">surveiller</span>
+            <div style="text-align:right;">
+              <div style="font-weight:700;">55 kW</div>
+              <div style="font-size:12px; color:var(--green);">Modbus OK</div>
+            </div>
+          </div>
+
+          <div class="site-row" onclick="inspectSite('Gymnase Monnet')">
+            <div>
+              <strong style="font-size:15px;">Gymnase Monnet</strong>
+              <div style="font-size:11.5px; color:var(--text-secondary);">Traitement d'air &amp; ECS</div>
+            </div>
+            <span class="badge-status ok">operational</span>
+            <div style="text-align:right;">
+              <div style="font-weight:700;">92 kW</div>
+              <div style="font-size:12px; color:var(--green);">BACnet OK</div>
+            </div>
+          </div>
+
+          <div class="site-row" onclick="inspectSite('Médiathèque')">
+            <div>
+              <strong style="font-size:15px;">Médiathèque</strong>
+              <div style="font-size:11.5px; color:var(--text-secondary);">Zone tertiaire R+1 / R+2</div>
+            </div>
+            <span class="badge-status ok">operational</span>
+            <div style="text-align:right;">
+              <div style="font-weight:700;">61 kW</div>
+              <div style="font-size:12px; color:var(--green);">Modbus OK</div>
+            </div>
+          </div>
+
+          <div class="site-row alert-highlight" id="sitePoleTech" onclick="openAssignModal('AL-04')">
+            <div>
+              <strong style="font-size:15px;">Pôle Technique</strong>
+              <div style="font-size:11.5px; color:#fca5a5;" id="poleTechSub">Perte communication bus IP • Cliquez pour assigner</div>
+            </div>
+            <span class="badge-status crit" id="poleTechBadge">alerte</span>
+            <div style="text-align:right;">
+              <div style="font-weight:700;">42 kW</div>
+              <div style="font-size:12px; color:var(--red); font-weight:700;" id="poleTechProto">BACnet OFFLINE</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         MODE 02 : ÉNERGIE & DÉCRET TERTIAIRE
+         ========================================================= -->
+    <section id="view-mode2" class="view-section">
+      <div class="view-header" style="text-align:left;">
+        <span class="mode-pill">MODE 02 • ÉNERGIE &amp; DÉCRET TERTIAIRE</span>
+        <h1 class="view-title">Comptage, Flux Énergétiques &amp; Trajectoire</h1>
+      </div>
+
+      <div class="kpi-row">
+        <div class="kpi-card stacked">
+          <span class="kpi-label">Consommation Totale</span>
+          <span class="kpi-value">1 842 MWh</span>
+        </div>
+        <div class="kpi-card stacked">
+          <span class="kpi-label">Variation Climatique (DJU)</span>
+          <span class="kpi-value red">-23 % DJU</span>
+        </div>
+        <div class="kpi-card stacked">
+          <span class="kpi-label">Intensité Énergétique</span>
+          <span class="kpi-value">142 kWh/m²·an</span>
+        </div>
+        <div class="kpi-card stacked">
+          <span class="kpi-label">Objectif Décret Tertiaire</span>
+          <span class="kpi-value red" id="decretEcart">ÉCART -6,4 %</span>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- Flux Sankey & Répartition mensuelle -->
+        <div class="panel">
+          <div class="panel-title">Flux Énergétiques (Sankey &amp; Répartition)</div>
+          <svg viewBox="0 0 520 205" width="100%" style="display:block; margin-bottom:10px;">
+            <!-- Sources gauche -->
+            <rect x="85" y="12" width="12" height="82" fill="#7ce352" rx="2"/>
+            <text x="78" y="48" fill="#fff" font-size="12" font-weight="700" text-anchor="end">Électricité</text>
+            <text x="78" y="63" fill="#7ce352" font-size="11" text-anchor="end">1 042 MWh</text>
+
+            <rect x="85" y="112" width="12" height="38" fill="#38bdf8" rx="2"/>
+            <text x="78" y="128" fill="#fff" font-size="12" font-weight="700" text-anchor="end">Gaz</text>
+            <text x="78" y="142" fill="#ef4444" font-size="11" text-anchor="end">572 MWh</text>
+
+            <rect x="85" y="164" width="12" height="28" fill="#94a3b8" rx="2"/>
+            <text x="78" y="176" fill="#fff" font-size="12" font-weight="700" text-anchor="end">Réseau Urbain</text>
+            <text x="78" y="190" fill="#94a3b8" font-size="11" text-anchor="end">228 MWh</text>
+
+            <!-- Flux courbes -->
+            <path d="M97,28 C210,28 240,22 365,22 L365,42 C240,42 210,48 97,48 Z" fill="rgba(124,227,82,0.55)"/>
+            <path d="M97,48 C210,48 240,72 365,72 L365,92 C240,92 210,68 97,68 Z" fill="rgba(124,227,82,0.7)"/>
+            <path d="M97,68 C210,68 240,122 365,122 L365,132 C240,132 210,78 97,78 Z" fill="rgba(168,85,247,0.65)"/>
+            <path d="M97,78 C210,78 240,168 365,168 L365,184 C240,184 210,94 97,94 Z" fill="rgba(56,189,248,0.65)"/>
+
+            <path d="M97,114 C210,114 240,34 365,34 L365,54 C240,54 210,134 97,134 Z" fill="rgba(239,68,68,0.65)"/>
+            <path d="M97,134 C210,134 240,132 365,132 L365,142 C240,142 210,144 97,144 Z" fill="rgba(245,158,11,0.65)"/>
+
+            <path d="M97,166 C210,166 240,86 365,86 L365,98 C240,98 210,178 97,178 Z" fill="rgba(245,158,11,0.55)"/>
+            <path d="M97,178 C210,178 240,142 365,142 L365,150 C240,150 210,188 97,188 Z" fill="rgba(148,163,184,0.55)"/>
+
+            <!-- Usages droite -->
+            <rect x="365" y="14" width="12" height="44" fill="#ef4444" rx="2"/>
+            <text x="384" y="32" fill="#fff" font-size="12" font-weight="700">Chauffage</text>
+            <text x="384" y="47" fill="#ef4444" font-size="11">712 MWh</text>
+
+            <rect x="365" y="70" width="12" height="30" fill="#f59e0b" rx="2"/>
+            <text x="384" y="83" fill="#fff" font-size="12" font-weight="700">CVC (Ventil./Clim)</text>
+            <text x="384" y="97" fill="#f59e0b" font-size="11">548 MWh</text>
+
+            <rect x="365" y="118" width="12" height="28" fill="#a855f7" rx="2"/>
+            <text x="384" y="131" fill="#fff" font-size="12" font-weight="700">ECS (Eau Chaude)</text>
+            <text x="384" y="145" fill="#c084fc" font-size="11">264 MWh</text>
+
+            <rect x="365" y="164" width="12" height="24" fill="#38bdf8" rx="2"/>
+            <text x="384" y="176" fill="#fff" font-size="12" font-weight="700">Éclairage &amp; Aux.</text>
+            <text x="384" y="190" fill="#38bdf8" font-size="11">318 MWh</text>
+          </svg>
+
+          <!-- Histogramme mensuel corrigé -->
+          <svg viewBox="0 0 520 130" width="100%" style="display:block;">
+            <g fill="#94a3b8" font-size="10">
+              <text x="42" y="18" text-anchor="end">200 MWh</text>
+              <text x="42" y="45" text-anchor="end">150 MWh</text>
+              <text x="42" y="72" text-anchor="end">100 MWh</text>
+              <text x="42" y="99" text-anchor="end">50 MWh</text>
+              <text x="42" y="112" text-anchor="end">0</text>
+            </g>
+            <!-- Barres empilées Jan-Déc -->
+            <g transform="translate(55,0)">
+              <rect x="0" y="25" width="24" height="32" fill="#7ce352"/><rect x="0" y="57" width="24" height="28" fill="#ef4444"/><rect x="0" y="85" width="24" height="27" fill="#38bdf8"/>
+              <rect x="36" y="18" width="24" height="36" fill="#7ce352"/><rect x="36" y="54" width="24" height="30" fill="#ef4444"/><rect x="36" y="84" width="24" height="28" fill="#38bdf8"/>
+              <rect x="72" y="32" width="24" height="30" fill="#7ce352"/><rect x="72" y="62" width="24" height="25" fill="#ef4444"/><rect x="72" y="87" width="24" height="25" fill="#38bdf8"/>
+              <rect x="108" y="38" width="24" height="30" fill="#7ce352"/><rect x="108" y="68" width="24" height="22" fill="#ef4444"/><rect x="108" y="90" width="24" height="22" fill="#38bdf8"/>
+              <rect x="144" y="48" width="24" height="32" fill="#7ce352"/><rect x="144" y="80" width="24" height="14" fill="#ef4444"/><rect x="144" y="94" width="24" height="18" fill="#94a3b8"/>
+              <rect x="180" y="52" width="24" height="32" fill="#7ce352"/><rect x="180" y="84" width="24" height="10" fill="#ef4444"/><rect x="180" y="94" width="24" height="18" fill="#94a3b8"/>
+              <rect x="216" y="50" width="24" height="34" fill="#7ce352"/><rect x="216" y="84" width="24" height="10" fill="#ef4444"/><rect x="216" y="94" width="24" height="18" fill="#94a3b8"/>
+              <rect x="252" y="44" width="24" height="34" fill="#7ce352"/><rect x="252" y="78" width="24" height="16" fill="#ef4444"/><rect x="252" y="94" width="24" height="18" fill="#94a3b8"/>
+              <rect x="288" y="38" width="24" height="34" fill="#7ce352"/><rect x="288" y="72" width="24" height="22" fill="#ef4444"/><rect x="288" y="94" width="24" height="18" fill="#94a3b8"/>
+              <rect x="324" y="30" width="24" height="34" fill="#7ce352"/><rect x="324" y="64" width="24" height="26" fill="#ef4444"/><rect x="324" y="90" width="24" height="22" fill="#38bdf8"/>
+              <rect x="360" y="24" width="24" height="34" fill="#7ce352"/><rect x="360" y="58" width="24" height="28" fill="#ef4444"/><rect x="360" y="86" width="24" height="26" fill="#38bdf8"/>
+              <polyline points="12,25 48,18 84,32 120,38 156,48 192,52 228,50 264,44 300,38 336,30 372,24" fill="none" stroke="#ffffff" stroke-width="1.8"/>
+              <g fill="#94a3b8" font-size="10" text-anchor="middle">
+                <text x="12" y="125">Jan</text><text x="48" y="125">Fév</text><text x="84" y="125">Mar</text>
+                <text x="120" y="125">Avr</text><text x="156" y="125">Mai</text><text x="192" y="125">Juin</text>
+                <text x="228" y="125">Juil</text><text x="264" y="125">Août</text><text x="300" y="125">Sept</text>
+                <text x="336" y="125">Oct</text><text x="372" y="125">Nov</text>
+              </g>
+            </g>
+          </svg>
+        </div>
+
+        <!-- Trajectoire Décret Tertiaire 2022-2030 -->
+        <div class="panel">
+          <div class="panel-title">Trajectoire Décret Tertiaire (2022–2030)</div>
+          <div style="font-size:11.5px; color:var(--text-secondary); margin-bottom:10px; display:flex; gap:16px; flex-wrap:wrap;">
+            <span><strong style="color:#94a3b8;">—</strong> Consommation de Référence</span>
+            <span><strong style="color:var(--green);">•••</strong> Objectif Cabs / -40%</span>
+            <span><strong style="color:var(--red);">●</strong> Consommation Réelle</span>
+          </div>
+          <svg viewBox="0 0 500 300" width="100%" style="display:block;">
+            <g fill="#94a3b8" font-size="11" text-anchor="end">
+              <text x="38" y="25">180</text>
+              <text x="38" y="68">150</text>
+              <text x="38" y="111">120</text>
+              <text x="38" y="154">90</text>
+              <text x="38" y="197">60</text>
+              <text x="38" y="240">30</text>
+              <text x="38" y="275">0</text>
+            </g>
+            <!-- Ligne référence -->
+            <line x1="48" y1="111" x2="475" y2="111" stroke="#64748b" stroke-width="2"/>
+            <!-- Courbe cible pointillée -->
+            <path d="M68,45 Q260,65 455,145" fill="none" stroke="#7ce352" stroke-width="2.5" stroke-dasharray="4,5"/>
+            <!-- Barres annuelles -->
+            <g transform="translate(55,0)">
+              <rect x="0" y="170" width="26" height="105" fill="#7ce352"/><rect x="0" y="142" width="26" height="28" fill="#f59e0b"/><rect x="0" y="132" width="26" height="10" fill="#ef4444"/>
+              <rect x="48" y="182" width="26" height="93" fill="#7ce352"/><rect x="48" y="156" width="26" height="26" fill="#f59e0b"/>
+              <rect x="96" y="175" width="26" height="100" fill="#7ce352"/><rect x="96" y="148" width="26" height="27" fill="#f59e0b"/>
+              <rect x="144" y="172" width="26" height="103" fill="#7ce352"/><rect x="144" y="142" width="26" height="30" fill="#f59e0b"/><rect x="144" y="128" width="26" height="14" fill="#ef4444"/>
+              <rect x="192" y="170" width="26" height="105" fill="#7ce352"/><rect x="192" y="138" width="26" height="32" fill="#f59e0b"/><rect x="192" y="122" width="26" height="16" fill="#ef4444"/>
+              <rect x="240" y="170" width="26" height="105" fill="#7ce352"/><rect x="240" y="142" width="26" height="28" fill="#f59e0b"/><rect x="240" y="128" width="26" height="14" fill="#ef4444"/>
+              <rect x="288" y="164" width="26" height="111" fill="#7ce352"/><rect x="288" y="136" width="26" height="28" fill="#f59e0b"/><rect x="288" y="120" width="26" height="16" fill="#ef4444"/>
+              <rect x="336" y="168" width="26" height="107" fill="#7ce352"/><rect x="336" y="140" width="26" height="28" fill="#f59e0b"/><rect x="336" y="126" width="26" height="14" fill="#ef4444"/>
+              <rect x="384" y="178" width="26" height="97" fill="#7ce352"/><rect x="384" y="148" width="26" height="30" fill="#f59e0b"/><rect x="384" y="136" width="26" height="12" fill="#ef4444"/>
+            </g>
+            <!-- Courbe réelle -->
+            <polyline points="68,58 116,74 164,66 212,76 260,92 308,85 356,105 404,118" fill="none" stroke="#ffffff" stroke-width="2.2"/>
+            <circle cx="68" cy="58" r="4.5" fill="#ef4444"/>
+            <circle cx="116" cy="74" r="4.5" fill="#ef4444"/>
+            <circle cx="164" cy="66" r="4.5" fill="#f59e0b"/>
+            <circle cx="212" cy="76" r="4.5" fill="#f59e0b"/>
+            <circle cx="260" cy="92" r="4.5" fill="#ef4444"/>
+            <circle cx="308" cy="85" r="4.5" fill="#ef4444"/>
+            <circle cx="356" cy="105" r="4.5" fill="#ef4444"/>
+            <circle cx="404" cy="118" r="4.5" fill="#ef4444"/>
+            <!-- Cible étoile 2030 -->
+            <polygon points="452,132 456,141 466,142 458,148 460,158 452,152 444,158 446,148 438,142 448,141" fill="#f59e0b"/>
+            <text x="452" y="172" fill="#f59e0b" font-size="11" font-weight="700" text-anchor="middle">Cible</text>
+            <text x="452" y="184" fill="#f59e0b" font-size="11" font-weight="700" text-anchor="middle">2030</text>
+            <!-- Années -->
+            <g fill="#94a3b8" font-size="11" text-anchor="middle">
+              <text x="68" y="293">2022</text><text x="116" y="293">2023</text><text x="164" y="293">2024</text>
+              <text x="212" y="293">2025</text><text x="260" y="293">2026</text><text x="308" y="293">2027</text>
+              <text x="356" y="293">2028</text><text x="404" y="293">2029</text><text x="452" y="293">2030</text>
+            </g>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         MODE 03 : MAINTENANCE & ALARMES (VUE PRINCIPALE D'ACTION)
+         ========================================================= -->
+    <section id="view-mode3" class="view-section active">
+      <div class="view-header">
+        <span class="mode-pill green-accent">MODE 03 • MAINTENANCE &amp; ALARMES</span>
+        <h1 class="view-title">Diagnostic Équipements &amp; Prédiction</h1>
+      </div>
+
+      <div class="kpi-row">
+        <div class="kpi-card">
+          <span class="kpi-label">MTBF</span>
+          <span class="kpi-value green" id="kpiMtbf">847 h</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-value red" id="kpiActiveAlarms">▲ 3 ALARMES ACTIVES</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">MTTR</span>
+          <span class="kpi-value green" id="kpiMttr">2,4 h</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-value amber" id="kpiPrevented">28 PANNES ÉVITÉES</span>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- Colonne gauche : Files d'alarmes techniques -->
+        <div class="panel">
+          <div class="panel-title">
+            <span>Files d'alarmes techniques</span>
+            <span style="font-size:11.5px; color:var(--text-secondary); font-weight:500;">Cliquez sur une alerte pour assigner un technicien</span>
+          </div>
+          <div class="alarm-list" id="alarmListContainer">
+            <!-- Généré dynamiquement par JS -->
+          </div>
+        </div>
+
+        <!-- Colonne droite : Courbe Vibration/Température + Jauges santé -->
+        <div>
+          <div class="panel">
+            <div class="panel-title">Vibration / Température • Tendance Prédictive</div>
+            <div style="font-size:11.5px; color:var(--text-secondary); margin-bottom:8px; display:flex; gap:18px; justify-content:center;">
+              <span><strong style="color:#ffffff;">—</strong> Vibration (mm/s)</span>
+              <span><strong style="color:var(--green);">—</strong> Température (°C)</span>
+              <span><strong style="color:var(--red);">--</strong> Seuil Prédictif</span>
+            </div>
+            <svg viewBox="0 0 500 185" width="100%" style="display:block;">
+              <g fill="#64748b" font-size="10.5" text-anchor="end">
+                <text x="34" y="22">250</text>
+                <text x="34" y="52">200</text>
+                <text x="34" y="82">150</text>
+                <text x="34" y="112">100</text>
+                <text x="34" y="142">50</text>
+                <text x="34" y="168">0</text>
+              </g>
+              <g stroke="rgba(255,255,255,0.06)" stroke-width="1">
+                <line x1="42" y1="20" x2="485" y2="20"/>
+                <line x1="42" y1="50" x2="485" y2="50"/>
+                <line x1="42" y1="80" x2="485" y2="80"/>
+                <line x1="42" y1="110" x2="485" y2="110"/>
+                <line x1="42" y1="140" x2="485" y2="140"/>
+                <line x1="42" y1="166" x2="485" y2="166"/>
+              </g>
+              <!-- Seuil prédictif -->
+              <line x1="42" y1="98" x2="485" y2="98" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="5,5"/>
+              <!-- Courbe Vibration -->
+              <polyline id="vibLine" points="45,108 82,52 118,118 152,126 186,75 220,124 256,28 292,118 328,144 364,84 400,126 436,138 475,34" fill="none" stroke="#ffffff" stroke-width="2"/>
+              <!-- Courbe Température -->
+              <polyline id="tempLine" points="45,126 82,130 118,144 152,128 186,132 220,136 256,112 292,128 328,138 364,62 400,124 436,132 475,92" fill="none" stroke="#7ce352" stroke-width="2"/>
+              <g fill="#64748b" font-size="10.5" text-anchor="middle">
+                <text x="55" y="182">08:00</text>
+                <text x="135" y="182">09:00</text>
+                <text x="215" y="182">10:00</text>
+                <text x="295" y="182">10:30</text>
+                <text x="375" y="182">11:00</text>
+                <text x="465" y="182">11:30</text>
+              </g>
+            </svg>
+          </div>
+
+          <div class="gauges-row">
+            <div class="gauge-card">
+              <div style="font-size:15px; font-weight:700; margin-bottom:8px;">Ventilateur CTA-01</div>
+              <svg viewBox="0 0 180 105" width="165" style="display:block; margin:0 auto;">
+                <path d="M 25 90 A 65 65 0 0 1 155 90" fill="none" stroke="#332b45" stroke-width="14" stroke-linecap="round"/>
+                <path id="gaugeCtaArc" d="M 25 90 A 65 65 0 0 1 138 48" fill="none" stroke="#7ce352" stroke-width="14" stroke-linecap="round"/>
+                <line id="gaugeCtaNeedle" x1="90" y1="90" x2="128" y2="52" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round"/>
+                <circle cx="90" cy="90" r="6" fill="#ffffff"/>
+                <g id="gaugeCtaAlertIcon" transform="translate(142,42)">
+                  <circle r="11" fill="#ef4444"/>
+                  <text y="4" fill="#fff" font-size="12" font-weight="800" text-anchor="middle">!</text>
+                </g>
+              </svg>
+              <div style="font-size:14px; font-weight:700; color:var(--green);" id="gaugeCtaText">Santé : 74%</div>
+            </div>
+
+            <div class="gauge-card">
+              <div style="font-size:15px; font-weight:700; margin-bottom:8px;">Chaudière 02</div>
+              <svg viewBox="0 0 180 105" width="165" style="display:block; margin:0 auto;">
+                <path d="M 25 90 A 65 65 0 0 1 155 90" fill="none" stroke="#332b45" stroke-width="14" stroke-linecap="round"/>
+                <path id="gaugeBoilerArc" d="M 25 90 A 65 65 0 0 1 144 56" fill="none" stroke="#7ce352" stroke-width="14" stroke-linecap="round"/>
+                <line id="gaugeBoilerNeedle" x1="90" y1="90" x2="122" y2="46" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round"/>
+                <circle cx="90" cy="90" r="6" fill="#ffffff"/>
+              </svg>
+              <div style="font-size:14px; font-weight:700; color:var(--green);" id="gaugeBoilerText">Santé : 81%</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         MODE 04 : CONFORT & PILOTAGE CVC
+         ========================================================= -->
+    <section id="view-mode4" class="view-section">
+      <div class="view-header split">
+        <span class="mode-pill" style="margin:0;">MODE 04 • CONFORT &amp; PILOTAGE CVC</span>
+        <h1 class="view-title" style="font-size:24px;">Régulation Thermique, Air &amp; Boucles CVC</h1>
+      </div>
+
+      <div class="kpi-row">
+        <div class="kpi-card">
+          <span class="kpi-label">INDICE CONFORT</span>
+          <span class="kpi-value green" id="kpiComfort">92/100</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">TEMP. MOY.</span>
+          <span class="kpi-value amber">21,5 °C</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">CO₂ MOY.</span>
+          <span class="kpi-value amber" id="kpiCo2">540 ppm</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">435 POINTS ACTIFS</span>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- Confort & Qualité d'Air par Zone -->
+        <div class="panel">
+          <div class="panel-title">Confort &amp; Qualité d'Air par Zone</div>
+
+          <div class="zone-row">
+            <div class="zone-title"><span>Zone 1 - Open Space R+1</span><span style="color:var(--green); font-size:12px;">Conforme</span></div>
+            <div class="zone-bars">
+              <div class="mini-metric">
+                <div class="mini-metric-head"><span>CO₂</span><strong>520 ppm</strong></div>
+                <div class="bar-track"><div style="width:52%; background:var(--green);"></div></div>
+              </div>
+              <div class="mini-metric">
+                <div class="mini-metric-head"><span>Hygrométrie</span><strong>46 %</strong></div>
+                <div class="bar-track"><div style="width:46%; background:var(--amber);"></div></div>
+              </div>
+              <div class="mini-metric">
+                <div class="mini-metric-head"><span>Consigne / Mesure</span><strong>21,0 / 21,3°C</strong></div>
+                <div class="bar-track"><div style="width:72%; background:var(--green);"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="zone-row">
+            <div class="zone-title"><span>Zone 2 - Salles de Réunion R+2</span><span id="z2Status" style="color:var(--amber); font-size:12px;">Débit réduit (CTA-01)</span></div>
+            <div class="zone-bars">
+              <div class="mini-metric">
+                <div class="mini-metric-head"><span>CO₂</span><strong id="z2Co2">780 ppm</strong></div>
+                <div class="bar-track"><div id="z2Co2Bar" style="width:78%; background:var(--amber);"></div></div>
+              </div>
+              <div class="mini-metric">
+                <div class="mini-metric-head"><span>Hygrométrie</span><strong>51 %</strong></div>
+                <div class="bar-track"><div style="width:51%; background:var(--green);"></div></div>
+              </div>
+              <div class="mini-metric">
+                <div class="mini-metric-head"><span>Consigne / Mesure</span><strong>20,5 / 21,8°C</strong></div>
+                <div class="bar-track"><div style="width:82%; background:var(--amber);"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="zone-row">
+            <div class="zone-title"><span>Zone 3 - Couloir R+1</span><span style="color:var(--green); font-size:12px;">Conforme</span></div>
+            <div class="zone-bars">
+              <div class="mini-metric">
+                <div class="mini-metric-head"><span>CO₂</span><strong>440 ppm</strong></div>
+                <div class="bar-track"><div style="width:44%; background:var(--green);"></div></div>
+              </div>
+              <div class="mini-metric">
+                <div class="mini-metric-head"><span>Hygrométrie</span><strong>44 %</strong></div>
+                <div class="bar-track"><div style="width:44%; background:var(--green);"></div></div>
+              </div>
+              <div class="mini-metric">
+                <div class="mini-metric-head"><span>Consigne / Mesure</span><strong>19,0 / 19,2°C</strong></div>
+                <div class="bar-track"><div style="width:64%; background:var(--green);"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="zone-row">
+            <div class="zone-title"><span>Zone 4 - Bureau Direction R+3</span><span style="color:var(--green); font-size:12px;">Conforme</span></div>
+            <div class="zone-bars">
+              <div class="mini-metric">
+                <div class="mini-metric-head"><span>CO₂</span><strong>490 ppm</strong></div>
+                <div class="bar-track"><div style="width:49%; background:var(--green);"></div></div>
+              </div>
+              <div class="mini-metric">
+                <div class="mini-metric-head"><span>Hygrométrie</span><strong>47 %</strong></div>
+                <div class="bar-track"><div style="width:47%; background:var(--green);"></div></div>
+              </div>
+              <div class="mini-metric">
+                <div class="mini-metric-head"><span>Consigne / Mesure</span><strong>21,0 / 21,1°C</strong></div>
+                <div class="bar-track"><div style="width:70%; background:var(--green);"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="zone-row">
+            <div class="zone-title"><span>Zone 5 - Accueil RDC</span><span style="color:var(--green); font-size:12px;">Conforme</span></div>
+            <div class="zone-bars">
+              <div class="mini-metric">
+                <div class="mini-metric-head"><span>CO₂</span><strong>510 ppm</strong></div>
+                <div class="bar-track"><div style="width:51%; background:var(--green);"></div></div>
+              </div>
+              <div class="mini-metric">
+                <div class="mini-metric-head"><span>Hygrométrie</span><strong>48 %</strong></div>
+                <div class="bar-track"><div style="width:48%; background:var(--green);"></div></div>
+              </div>
+              <div class="mini-metric">
+                <div class="mini-metric-head"><span>Consigne / Mesure</span><strong>20,5 / 20,6°C</strong></div>
+                <div class="bar-track"><div style="width:68%; background:var(--green);"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Boucles de Régulation CVC -->
+        <div class="panel">
+          <div class="panel-title">Boucles de Régulation CVC</div>
+
+          <div class="cvc-loop-card">
+            <div class="cvc-loop-title">
+              <span>Boucle Chauffage Zone A</span>
+              <span style="font-size:11px; color:var(--green);">PID Actif [P: 1.5, I: 0.02]</span>
+            </div>
+            <div class="cvc-grid">
+              <div class="cvc-item"><span>├─ Vanne 3 voies</span><strong style="color:var(--green);">42 %</strong></div>
+              <div class="cvc-item"><span>Mesure</span><strong>21,3 °C</strong></div>
+              <div class="cvc-item"><span>└─ Consigne</span><strong>21,0 °C</strong></div>
+              <div class="cvc-item"><span>Régime</span><strong>Auto Loi d'eau</strong></div>
+            </div>
+          </div>
+
+          <div class="cvc-loop-card" id="ctaLoopCard">
+            <div class="cvc-loop-title">
+              <span>CTA Double Flux - R+2</span>
+              <span id="ctaLoopBadge" style="font-size:11px; color:var(--red);">Défaut Variateur</span>
+            </div>
+            <div class="cvc-grid">
+              <div class="cvc-item"><span>├─ Vitesse ventilateur</span><strong id="ctaSpeedVal" style="color:var(--amber);">35 % (Dégradé)</strong></div>
+              <div class="cvc-item"><span>Consigne Soufflage</span><strong>19,0 °C</strong></div>
+              <div class="cvc-item"><span>└─ Récupération</span><strong style="color:var(--green);">76 %</strong></div>
+              <div class="cvc-item"><span>Mesure Soufflage</span><strong>18,7 °C</strong></div>
+            </div>
+          </div>
+
+          <div class="cvc-loop-card">
+            <div class="cvc-loop-title">
+              <span>Pompe ECS</span>
+              <span style="font-size:11px; color:var(--green);">Bouclage Sanitaire</span>
+            </div>
+            <div class="cvc-grid">
+              <div class="cvc-item"><span>├─ Consigne</span><strong style="color:var(--green);">58 °C</strong></div>
+              <div class="cvc-item"><span>État Marche</span><strong>En service</strong></div>
+              <div class="cvc-item"><span>└─ Mesure Départ</span><strong>57,5 °C</strong></div>
+              <div class="cvc-item"><span>Vitesse Pompe</span><strong>100 %</strong></div>
+            </div>
+          </div>
+
+          <div class="cvc-loop-card">
+            <div class="cvc-loop-title">
+              <span>Circuit Froid - RDC</span>
+              <span style="font-size:11px; color:var(--green);">Groupe Eau Glacée</span>
+            </div>
+            <div class="cvc-grid">
+              <div class="cvc-item"><span>├─ Vanne 2 voies</span><strong style="color:var(--green);">24 %</strong></div>
+              <div class="cvc-item"><span>Mesure</span><strong>23,2 °C</strong></div>
+              <div class="cvc-item"><span>└─ Consigne</span><strong>23,0 °C</strong></div>
+              <div class="cvc-item"><span>Taux Ouverture</span><strong>24 %</strong></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODALE D'ATTRIBUTION D'UN TECHNICIEN (PARMI 5) -->
+  <div class="modal-backdrop" id="assignModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div>
+          <span class="sev-pill crit" id="modalAlarmSev">CRITIQUE</span>
+          <h3 style="font-size:18px; margin-top:6px;" id="modalAlarmTitle">CTA-01 Mairie — Défaut variateur</h3>
+          <p style="font-size:12.5px; color:var(--text-secondary);" id="modalAlarmDetail">Procédez en 2 étapes : validez d'abord le diagnostic de 1er niveau, puis affectez le technicien adapté.</p>
+        </div>
+        <button class="btn" onclick="closeAssignModal()">✕</button>
+      </div>
+
+      <!-- ÉTAPE A : ACTION DE 1ER NIVEAU (DIAGNOSTIC IMMÉDIAT) -->
+      <div class="step-box">
+        <div class="step-box-header">
+          <span class="step-badge">ÉTAPE A • ACTION DE 1ER NIVEAU (DIAGNOSTIC IMMÉDIAT)</span>
+          <span style="font-size:11px; color:var(--text-secondary);">Choix obligatoire avant dispatching</span>
+        </div>
+        <div class="diag-grid" id="diagOptionsContainer">
+          <!-- Injecté par JS -->
+        </div>
+      </div>
+
+      <!-- ÉTAPE B : AFFECTATION DU TECHNICIEN & JUSTIFICATION -->
+      <div class="step-box" style="margin-bottom:14px;">
+        <div class="step-box-header">
+          <span class="step-badge">ÉTAPE B • AFFECTATION TECHNICIEN, ORDRE &amp; MOTIF</span>
+          <span style="font-size:11px; color:var(--text-secondary);">Tenez compte de la charge et de l'ETA</span>
+        </div>
+
+        <label style="font-size:12px; font-weight:700; color:var(--text-secondary);">1. Sélectionner un technicien (5 profils d'astreinte) :</label>
+        <div class="tech-grid" id="techListContainer">
+          <!-- Injecté par JS -->
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>2. Type de tâche / ordre d'intervention :</label>
+            <select id="taskTypeSelect">
+              <option value="diag_variateur">Diagnostic variateur de fréquence &amp; réarmement</option>
+              <option value="hydraulique_gaz">Contrôle pression réseau &amp; soupape chaufferie</option>
+              <option value="filtre_cta">Remplacement média filtrant G4/F7 &amp; contrôle ΔP</option>
+              <option value="bus_bacnet">Diagnostic bus BACnet/IP &amp; passerelle automate</option>
+              <option value="relance_generale">Acquittement simple à distance sans déplacement</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>3. Priorité d'intervention :</label>
+            <select id="taskPrioritySelect">
+              <option value="P1">P1 — Immédiate (&lt; 30 min)</option>
+              <option value="P2">P2 — Sous 2 heures</option>
+              <option value="P3">P3 — Maintenance préventive programmée</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom:12px;">
+          <label>4. Motif principal de décision (justification pédagogique obligatoire) :</label>
+          <select id="justificationSelect">
+            <option value="">-- Sélectionnez la justification de votre choix --</option>
+            <option value="Compétence technique requise & disponibilité">Compétence technique requise &amp; disponibilité immédiate</option>
+            <option value="Urgence critique — délai d'intervention minimal">Urgence critique — délai d'intervention (ETA) minimal</option>
+            <option value="Maintenance préventive planifiable">Maintenance préventive planifiable sans surcharge d'astreinte</option>
+            <option value="Diagnostic réseau / protocole prioritaire">Diagnostic réseau / protocole prioritaire sur automate</option>
+          </select>
+        </div>
+
+        <div class="form-group" style="margin-bottom:0;">
+          <label>5. Note / consignes complémentaires au technicien (facultatif — affiché sur le PDF) :</label>
+          <input type="text" id="taskNoteInput" placeholder="Ex : Consigner le variateur ATV630, relever le code défaut et vérifier le débit soufflage R+2...">
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:10px;">
+        <button class="btn" onclick="closeAssignModal()">Annuler</button>
+        <button class="btn btn-primary" onclick="confirmAssignment()">Valider &amp; Envoyer l'ordre de travail</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- NOTIFICATION DE FEEDBACK PÉDAGOGIQUE -->
+  <div class="feedback-toast" id="feedbackToast">
+    <div style="font-size:13px; font-weight:700; margin-bottom:4px;" id="toastTitle">Action enregistrée</div>
+    <div style="font-size:12px; color:var(--text-secondary);" id="toastBody"></div>
+  </div>
+
+  <!-- =========================================================
+       FEUILLE A4 D'ÉVALUATION POUR L'EXPORT PDF (IMPRESSION)
+       ========================================================= -->
+  <div id="pdf-report-sheet">
+    <div class="pdf-header">
+      <div>
+        <div style="font-size:9pt; font-weight:700; color:#475569; text-transform:uppercase; letter-spacing:0.06em;">Formation GTB / GTC / BMS — Simulateur de Supervision</div>
+        <h1>Fiche d'Évaluation &amp; Traçabilité des Interventions</h1>
+      </div>
+      <div style="text-align:right; font-size:9.5pt;">
+        <div><strong>Date :</strong> <span id="pdfDate"></span></div>
+        <div><strong>Réf. Session :</strong> GTB-EVAL-2026</div>
+      </div>
+    </div>
+
+    <div class="pdf-meta-grid">
+      <div><strong>Apprenant :</strong><br><span id="pdfLearnerName">Alex Martin</span></div>
+      <div><strong>Parcours :</strong><br>Diagnostic &amp; Dispatching GTB</div>
+      <div><strong>Statut du scénario :</strong><br><span id="pdfCompletionStatus">En cours</span></div>
+    </div>
+
+    <div class="pdf-score-banner">
+      <div>
+        <div style="font-size:10pt; font-weight:700;">Note globale obtenue sur le scénario</div>
+        <div style="font-size:9pt; color:#475569;" id="pdfSummaryComment">Évaluation de la pertinence du diagnostic, du choix du technicien et de la priorité.</div>
+      </div>
+      <div style="font-size:18pt; font-weight:800; color:#15803d;" id="pdfFinalScore">0 / 100 pts</div>
+    </div>
+
+    <h3 style="font-size:11pt; margin-bottom:8px; color:#0f172a;">Journal des décisions et ordres d'intervention</h3>
+    <table class="pdf-table">
+      <thead>
+        <tr>
+          <th style="width:15%;">Équipement</th>
+          <th style="width:18%;">Action 1er niveau</th>
+          <th style="width:19%;">Technicien &amp; ETA</th>
+          <th style="width:26%;">Tâche, Priorité &amp; Motif</th>
+          <th style="width:10%;">Points</th>
+          <th style="width:12%;">Appréciation</th>
+        </tr>
+      </thead>
+      <tbody id="pdfLogBody">
+        <!-- Rempli dynamiquement avant impression -->
+      </tbody>
+    </table>
+
+    <h3 style="font-size:11pt; margin-bottom:8px; color:#0f172a;">Consignes rédigées par l'apprenant</h3>
+    <div id="pdfNotesList" style="font-size:9.5pt; border:1px solid #cbd5e1; border-radius:4px; padding:10px; background:#f8fafc; margin-bottom:16px;">
+      Aucune consigne saisie.
+    </div>
+
+    <div class="signature-box">
+      <div class="sig-cell">Visa de l'apprenant :</div>
+      <div class="sig-cell">Visa et observations du formateur :</div>
+    </div>
+
+    <div class="pdf-footer">
+      <span>Document généré automatiquement par le Simulateur Pédagogique GTB</span>
+      <span>Page 1 sur 1</span>
+    </div>
+  </div>
+
+<script>
+  // =========================================================
+  // DONNÉES PÉDAGOGIQUES : DIAGNOSTICS 1ER NIVEAU & 5 TECHNICIENS
+  // =========================================================
+  const FIRST_LEVEL_ACTIONS = [
+    {
+      id: 'telediag_gtb',
+      title: 'Télédiagnostic GTB & lecture registres',
+      desc: 'Interrogation des états automates, bus IP/BACnet et historiques de points.'
+    },
+    {
+      id: 'verif_terrain',
+      title: 'Vérification terrain & mesures élec./méca.',
+      desc: 'Contrôle physique sur site (pression, intensité, ΔP filtres, organes).'
+    },
+    {
+      id: 'consignation_secu',
+      title: 'Consignation / Mise en sécurité équipement',
+      desc: 'Arrêt sécurisé avant intervention sur variateur ou organe critique.'
+    },
+    {
+      id: 'ajustement_pid',
+      title: 'Ajustement consigne / paramètres PID',
+      desc: 'Modification des lois d’eau ou consignes de régulation à distance.'
+    }
+  ];
+
+  const TECHNICIANS = [
+    {
+      id: 'tech1',
+      name: 'Karim Benali',
+      role: 'Automaticien GTB & Réseaux BACnet/Modbus',
+      zone: 'Secteur Nord/Est • Base Technique',
+      status: 'Disponible • Sur base',
+      statusType: 'ok',
+      load: '0/3',
+      loadVal: 0,
+      eta: '15 min',
+      etaMinutes: 15
+    },
+    {
+      id: 'tech2',
+      name: 'Sophie Laurent',
+      role: 'Électromécanicienne CVC & Variateurs',
+      zone: 'Mairie Centrale • Secteur Centre',
+      status: 'Disponible • Proche Mairie',
+      statusType: 'ok',
+      load: '1/3',
+      loadVal: 1,
+      eta: '12 min',
+      etaMinutes: 12
+    },
+    {
+      id: 'tech3',
+      name: 'Marc Delacroix',
+      role: 'Technicien Thermicien & Chaufferie Gaz',
+      zone: 'Chaufferies & Sous-stations',
+      status: 'Disponible • En tournée',
+      statusType: 'ok',
+      load: '1/3',
+      loadVal: 1,
+      eta: '25 min',
+      etaMinutes: 25
+    },
+    {
+      id: 'tech4',
+      name: 'Nadia Moreau',
+      role: 'Technicienne Maintenance Préventive & Filtres',
+      zone: 'Tournée CVC • Tous bâtiments',
+      status: 'En intervention (Gymnase — libre dans 40 min)',
+      statusType: 'warn',
+      load: '2/3',
+      loadVal: 2,
+      eta: '55 min',
+      etaMinutes: 55
+    },
+    {
+      id: 'tech5',
+      name: 'Julien Petit',
+      role: 'Technicien Éclairage & Relamping',
+      zone: 'Bâtiments scolaires Sud',
+      status: 'Surchargé (2 chantiers en cours)',
+      statusType: 'busy',
+      load: '3/3',
+      loadVal: 3,
+      eta: '75 min',
+      etaMinutes: 75
+    }
+  ];
+
+  const INITIAL_ALARMS = [
+    {
+      id: 'AL-01',
+      severity: 'crit',
+      sevLabel: 'CRITIQUE',
+      time: '10:42',
+      equip: 'CTA-01 Mairie',
+      desc: 'Défaut variateur — Vitesse ventilateur limitée à 35%',
+      mode: 'mode3',
+      expectedDiag: 'consignation_secu',
+      expectedTech: 'tech2',
+      expectedTask: 'diag_variateur',
+      expectedPrio: 'P1',
+      expectedMotifs: ['Compétence technique requise & disponibilité', 'Urgence critique — délai d\'intervention minimal'],
+      assignedTo: null,
+      assignedTaskLabel: '',
+      pointsEarned: 0,
+      evalStatus: 'En attente'
+    },
+    {
+      id: 'AL-02',
+      severity: 'maj',
+      sevLabel: 'MAJEUR',
+      time: '10:38',
+      equip: 'Chaudière Gaz 02',
+      desc: 'Pression limite réseau primaire (0,9 bar)',
+      mode: 'mode3',
+      expectedDiag: 'verif_terrain',
+      expectedTech: 'tech3',
+      expectedTask: 'hydraulique_gaz',
+      expectedPrio: 'P2',
+      expectedMotifs: ['Compétence technique requise & disponibilité', 'Urgence critique — délai d\'intervention minimal'],
+      assignedTo: null,
+      assignedTaskLabel: '',
+      pointsEarned: 0,
+      evalStatus: 'En attente'
+    },
+    {
+      id: 'AL-03',
+      severity: 'warn',
+      sevLabel: 'AVERTISSEMENT',
+      time: '10:25',
+      equip: 'Filtre CTA-04',
+      desc: 'Encrassement 88% — Perte de charge élevée',
+      mode: 'mode3',
+      expectedDiag: 'verif_terrain',
+      expectedTech: 'tech4',
+      expectedTask: 'filtre_cta',
+      expectedPrio: 'P3',
+      expectedMotifs: ['Maintenance préventive planifiable', 'Compétence technique requise & disponibilité'],
+      assignedTo: null,
+      assignedTaskLabel: '',
+      pointsEarned: 0,
+      evalStatus: 'En attente'
+    },
+    {
+      id: 'AL-04',
+      severity: 'crit',
+      sevLabel: 'CRITIQUE',
+      time: '10:45',
+      equip: 'Pôle Technique (Mode 01)',
+      desc: 'BACnet OFFLINE — Rupture bus communication automate',
+      mode: 'mode1',
+      expectedDiag: 'telediag_gtb',
+      expectedTech: 'tech1',
+      expectedTask: 'bus_bacnet',
+      expectedPrio: 'P1',
+      expectedMotifs: ['Diagnostic réseau / protocole prioritaire', 'Compétence technique requise & disponibilité'],
+      assignedTo: null,
+      assignedTaskLabel: '',
+      pointsEarned: 0,
+      evalStatus: 'En attente'
+    }
+  ];
+
+  const SCENARIO_STEPS = [
+    {
+      alarmId: 'AL-01',
+      targetMode: 'mode3',
+      title: 'Étape 1 : Traiter l\'alarme CRITIQUE sur la CTA-01 Mairie',
+      instruction: 'Un défaut variateur dégrade le soufflage en R+2 (voir Mode 04). Ouvrez l\'alarme, choisissez l\'action de 1er niveau adaptée, puis assignez le spécialiste disponible le plus rapide (P1).',
+      hint: 'Indice : Consignez/sécurisez d\'abord l\'équipement (Étape A), puis missionnez Sophie Laurent (spécialiste CVC & Variateurs, ETA 12 min) en P1.'
+    },
+    {
+      alarmId: 'AL-02',
+      targetMode: 'mode3',
+      title: 'Étape 2 : Sécuriser la Chaudière Gaz 02 (Alarme MAJEURE)',
+      instruction: 'La pression hydraulique est en limite basse (0,9 bar). Effectuez le diagnostic de 1er niveau et missionnez le thermicien compétent (P2).',
+      hint: 'Indice : Demandez une vérification terrain & mesures (Étape A), puis assignez Marc Delacroix (Thermicien Chaufferie Gaz) en P2.'
+    },
+    {
+      alarmId: 'AL-03',
+      targetMode: 'mode3',
+      title: 'Étape 3 : Planifier la maintenance préventive sur le Filtre CTA-04',
+      instruction: 'L\'encrassement atteint 88%. Nadia Moreau est actuellement en intervention (libre dans 40 min) : cette alerte étant un avertissement planifiable (P3), son ETA reste cohérent.',
+      hint: 'Indice : Choisissez une vérification terrain (ΔP filtres) puis planifiez Nadia Moreau en priorité P3 avec le motif "Maintenance préventive planifiable".'
+    },
+    {
+      alarmId: 'AL-04',
+      targetMode: 'mode1',
+      title: 'Étape 4 : Rétablir la supervision du Pôle Technique (Mode 01)',
+      instruction: 'Basculez sur le "Mode 01 • Sites" : le Pôle Technique est en BACnet OFFLINE. Lancez un télédiagnostic GTB et dépêchez l\'automaticien réseau (P1).',
+      hint: 'Indice : Dans Mode 01, cliquez sur "Pôle Technique", choisissez "Télédiagnostic GTB & lecture registres" puis Karim Benali en P1.'
+    }
+  ];
+
+  let alarms = JSON.parse(JSON.stringify(INITIAL_ALARMS));
+  let currentStepIndex = 0;
+  let totalScore = 0;
+  let activeModalAlarmId = null;
+  let selectedDiagId = '';
+  let selectedTechId = 'tech1';
+  let decisionLogs = [];
+
+  // =========================================================
+  // INITIALISATION & NAVIGATION
+  // =========================================================
+  function init() {
+    renderAlarms();
+    renderDiagOptions();
+    renderTechOptions();
+    updateScenarioBanner();
+    updateKPIs();
+  }
+
+  function switchView(viewId) {
+    document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+    document.getElementById('view-' + viewId).classList.add('active');
+
+    document.querySelectorAll('.mode-tab').forEach(tab => {
+      tab.classList.toggle('active', tab.dataset.view === viewId);
+    });
+  }
+
+  function updateScenarioBanner() {
+    const stepCounter = document.getElementById('stepCounter');
+    const titleEl = document.getElementById('scenarioTitle');
+    const instEl = document.getElementById('scenarioInstruction');
+
+    if (currentStepIndex >= SCENARIO_STEPS.length) {
+      stepCounter.textContent = 'SCÉNARIO TERMINÉ';
+      titleEl.textContent = 'Toutes les alertes du parcours ont été traitées !';
+      instEl.textContent = 'Vous pouvez maintenant exporter votre fiche d\'évaluation au format PDF via le bouton vert en haut à droite.';
+      document.getElementById('hintBtn').style.display = 'none';
+    } else {
+      const step = SCENARIO_STEPS[currentStepIndex];
+      stepCounter.textContent = `ÉTAPE ${currentStepIndex + 1} / ${SCENARIO_STEPS.length}`;
+      titleEl.textContent = step.title;
+      instEl.textContent = step.instruction;
+      document.getElementById('hintBtn').style.display = 'inline-flex';
+    }
+    document.getElementById('scoreDisplay').textContent = totalScore;
+  }
+
+  function showHint() {
+    if (currentStepIndex < SCENARIO_STEPS.length) {
+      showToast('Indice pédagogique', SCENARIO_STEPS[currentStepIndex].hint, false);
+    }
+  }
+
+  function renderAlarms() {
+    const container = document.getElementById('alarmListContainer');
+    if (!container) return;
+    container.innerHTML = '';
+
+    alarms.filter(a => a.mode === 'mode3').forEach(alarm => {
+      const isAssigned = Boolean(alarm.assignedTo);
+      const card = document.createElement('div');
+      card.className = `alarm-card ${isAssigned ? 'assigned' : alarm.severity}`;
+      card.onclick = () => openAssignModal(alarm.id);
+
+      card.innerHTML = `
+        <div class="alarm-top">
+          <div>
+            <span class="sev-pill ${isAssigned ? 'ok' : alarm.severity}">${isAssigned ? 'ASSIGNÉE' : alarm.sevLabel}</span>
+            <span style="font-size:12px; color:var(--text-secondary); margin-left:8px;">${alarm.time}</span>
+          </div>
+          <span style="font-size:12px; font-weight:700; color:${isAssigned ? 'var(--green)' : 'var(--text-secondary)'};">
+            ${isAssigned ? `✓ ${alarm.pointsEarned}/25 pts` : 'Cliquer pour traiter →'}
+          </span>
+        </div>
+        <div class="alarm-equip">${alarm.equip}</div>
+        <div class="alarm-desc">— ${alarm.desc}</div>
+        <div class="alarm-footer">
+          <span style="color:var(--text-secondary);">Technicien : <strong style="color:var(--text-primary);">${alarm.assignedTo || 'Non attribué'}</strong></span>
+          <span style="color:var(--green); font-weight:600;">${alarm.assignedTaskLabel || ''}</span>
+        </div>
+      `;
+      container.appendChild(card);
+    });
+  }
+
+  function renderDiagOptions() {
+    const container = document.getElementById('diagOptionsContainer');
+    if (!container) return;
+    container.innerHTML = '';
+    FIRST_LEVEL_ACTIONS.forEach(action => {
+      const div = document.createElement('div');
+      div.className = `diag-option ${selectedDiagId === action.id ? 'selected' : ''}`;
+      div.onclick = () => {
+        selectedDiagId = action.id;
+        renderDiagOptions();
+      };
+      div.innerHTML = `
+        <div class="diag-option-title">${action.title}</div>
+        <div class="diag-option-desc">${action.desc}</div>
+      `;
+      container.appendChild(div);
+    });
+  }
+
+  function renderTechOptions() {
+    const container = document.getElementById('techListContainer');
+    container.innerHTML = '';
+    TECHNICIANS.forEach(tech => {
+      const div = document.createElement('div');
+      div.className = `tech-option ${selectedTechId === tech.id ? 'selected' : ''}`;
+      div.onclick = () => {
+        selectedTechId = tech.id;
+        renderTechOptions();
+      };
+      div.innerHTML = `
+        <div class="tech-meta">
+          <span class="tech-name">${tech.name}</span>
+          <span class="tech-spec">${tech.role} • ${tech.zone}</span>
+        </div>
+        <div class="tech-constraints">
+          <div class="tech-pills">
+            <span class="mini-pill ${tech.statusType}">${tech.status}</span>
+          </div>
+          <div class="tech-pills">
+            <span class="mini-pill">Charge : ${tech.load}</span>
+            <span class="mini-pill ${tech.etaMinutes <= 25 ? 'ok' : 'warn'}">ETA : ${tech.eta}</span>
+          </div>
+        </div>
+      `;
+      container.appendChild(div);
+    });
+  }
+
+  function openAssignModal(alarmId) {
+    const alarm = alarms.find(a => a.id === alarmId);
+    if (!alarm) return;
+
+    activeModalAlarmId = alarmId;
+    const sevEl = document.getElementById('modalAlarmSev');
+    sevEl.className = `sev-pill ${alarm.severity}`;
+    sevEl.textContent = alarm.sevLabel;
+
+    document.getElementById('modalAlarmTitle').textContent = `${alarm.equip} — ${alarm.desc}`;
+    document.getElementById('taskNoteInput').value = '';
+    document.getElementById('justificationSelect').value = '';
+    selectedDiagId = '';
+    selectedTechId = 'tech1';
+    renderDiagOptions();
+    renderTechOptions();
+
+    document.getElementById('assignModal').classList.add('open');
+  }
+
+  function closeAssignModal() {
+    document.getElementById('assignModal').classList.remove('open');
+    activeModalAlarmId = null;
+  }
+
+  function confirmAssignment() {
+    const alarm = alarms.find(a => a.id === activeModalAlarmId);
+    if (!alarm) return;
+
+    if (!selectedDiagId) {
+      showToast('Étape A requise', 'Veuillez d\'abord sélectionner une action de 1er niveau (diagnostic immédiat).', true);
+      return;
+    }
+
+    const justificationVal = document.getElementById('justificationSelect').value;
+    if (!justificationVal) {
+      showToast('Justification requise', 'Veuillez sélectionner le motif principal de votre décision.', true);
+      return;
+    }
+
+    const diagObj = FIRST_LEVEL_ACTIONS.find(d => d.id === selectedDiagId);
+    const tech = TECHNICIANS.find(t => t.id === selectedTechId);
+    const taskSelect = document.getElementById('taskTypeSelect');
+    const taskVal = taskSelect.value;
+    const taskText = taskSelect.options[taskSelect.selectedIndex].text;
+    const prioVal = document.getElementById('taskPrioritySelect').value;
+    const noteVal = document.getElementById('taskNoteInput').value.trim();
+
+    // Évaluation pédagogique de la décision (25 points max par alerte)
+    let pts = 0;
+    let feedbackMsgs = [];
+
+    // 1. Diagnostic 1er niveau (6 pts)
+    if (diagObj.id === alarm.expectedDiag) {
+      pts += 6;
+      feedbackMsgs.push('Diagnostic 1er niveau pertinent (+6 pts)');
+    } else if (diagObj.id === 'ajustement_pid' && alarm.severity === 'crit') {
+      feedbackMsgs.push('Action 1er niveau inadaptée à une panne critique (0 pt)');
+    } else {
+      pts += 2;
+      feedbackMsgs.push('Action 1er niveau secondaire (+2 pts)');
+    }
+
+    // 2. Technicien + disponibilité / ETA (10 pts)
+    if (tech.id === alarm.expectedTech) {
+      pts += 10;
+      feedbackMsgs.push(`Spécialiste optimal (${tech.name}, ETA ${tech.eta}) (+10 pts)`);
+    } else if (alarm.severity === 'crit' && (tech.loadVal >= 2 || tech.etaMinutes > 30)) {
+      pts += 1;
+      feedbackMsgs.push(`Technicien surchargé ou ETA trop long (${tech.eta}) pour une urgence critique (+1 pt)`);
+    } else if (tech.id !== 'tech5') {
+      pts += 4;
+      feedbackMsgs.push('Technicien généraliste au lieu du spécialiste dédié (+4 pts)');
+    } else {
+      feedbackMsgs.push('Technicien non qualifié et surchargé (0 pt)');
+    }
+
+    // 3. Tâche & Priorité (6 pts)
+    if (taskVal === alarm.expectedTask && prioVal === alarm.expectedPrio) {
+      pts += 6;
+      feedbackMsgs.push(`Ordre & priorité ${prioVal} exacts (+6 pts)`);
+    } else if (taskVal === alarm.expectedTask || prioVal === alarm.expectedPrio) {
+      pts += 3;
+      feedbackMsgs.push('Tâche ou priorité partiellement cohérente (+3 pts)');
+    } else {
+      pts += 1;
+      feedbackMsgs.push('Ordre ou priorité à revoir (+1 pt)');
+    }
+
+    // 4. Motif de justification pédagogique (3 pts)
+    if (alarm.expectedMotifs.includes(justificationVal)) {
+      pts += 3;
+      feedbackMsgs.push('Justification cohérente (+3 pts)');
+    } else {
+      pts += 1;
+      feedbackMsgs.push('Justification peu alignée avec l\'alerte (+1 pt)');
+    }
+
+    // Si déjà assignée auparavant, on remplace les points précédents
+    if (alarm.assignedTo) {
+      totalScore -= alarm.pointsEarned;
+    }
+
+    alarm.assignedTo = tech.name;
+    alarm.assignedTaskLabel = `${prioVal} • ${diagObj.title.split('&')[0]}`;
+    alarm.pointsEarned = pts;
+    alarm.evalStatus = pts >= 20 ? 'Optimal' : (pts >= 13 ? 'Acceptable' : 'À revoir');
+
+    totalScore += pts;
+
+    // Enregistrement dans le journal pour le PDF
+    decisionLogs = decisionLogs.filter(d => d.alarmId !== alarm.id);
+    decisionLogs.push({
+      alarmId: alarm.id,
+      equip: alarm.equip,
+      severity: alarm.sevLabel,
+      diagTitle: diagObj.title,
+      techInfo: `${tech.name} (ETA ${tech.eta}, charge ${tech.load})`,
+      techName: tech.name,
+      taskSummary: `${prioVal} — ${taskText}`,
+      justification: justificationVal,
+      note: noteVal || 'Consigne standard appliquée.',
+      points: pts,
+      status: alarm.evalStatus
+    });
+
+    // Mise à jour visuelle des autres vues GTB selon l'intervention
+    applyVisualEffects(alarm.id);
+
+    // Avancement du scénario guidé
+    if (currentStepIndex < SCENARIO_STEPS.length && SCENARIO_STEPS[currentStepIndex].alarmId === alarm.id) {
+      currentStepIndex++;
+    }
+
+    renderAlarms();
+    updateKPIs();
+    updateScenarioBanner();
+    closeAssignModal();
+
+    showToast(
+      `Ordre envoyé à ${tech.name} (${pts}/25 pts)`,
+      feedbackMsgs.join(' • '),
+      pts < 16
+    );
+  }
+
+  function applyVisualEffects(alarmId) {
+    if (alarmId === 'AL-01') {
+      // Amélioration santé CTA-01 & confort Mode 04
+      document.getElementById('gaugeCtaText').textContent = 'Santé : 94% (Intervention en cours)';
+      document.getElementById('gaugeCtaAlertIcon').style.display = 'none';
+      document.getElementById('ctaLoopBadge').textContent = 'Réarmement en cours';
+      document.getElementById('ctaLoopBadge').style.color = 'var(--green)';
+      document.getElementById('ctaSpeedVal').textContent = '72 % (Nominal)';
+      document.getElementById('ctaSpeedVal').style.color = 'var(--green)';
+      document.getElementById('z2Status').textContent = 'Stabilisé';
+      document.getElementById('z2Status').style.color = 'var(--green)';
+      document.getElementById('z2Co2').textContent = '540 ppm';
+      document.getElementById('z2Co2Bar').style.width = '54%';
+      document.getElementById('z2Co2Bar').style.background = 'var(--green)';
+      document.getElementById('kpiComfort').textContent = '96/100';
+    }
+    if (alarmId === 'AL-02') {
+      document.getElementById('gaugeBoilerText').textContent = 'Santé : 92% (Contrôle réseau)';
+    }
+    if (alarmId === 'AL-04') {
+      const row = document.getElementById('sitePoleTech');
+      row.classList.remove('alert-highlight');
+      document.getElementById('poleTechBadge').className = 'badge-status warn';
+      document.getElementById('poleTechBadge').textContent = 'intervention';
+      document.getElementById('poleTechProto').textContent = 'BACnet RECONNEXION';
+      document.getElementById('poleTechProto').style.color = 'var(--amber)';
+      document.getElementById('poleTechSub').textContent = 'Karim Benali dépêché sur site';
+      document.getElementById('m1AlertCount').innerHTML = '▲ <strong>0</strong> ALERTE';
+    }
+  }
+
+  function updateKPIs() {
+    const remaining = alarms.filter(a => !a.assignedTo).length;
+    const kpiAlarms = document.getElementById('kpiActiveAlarms');
+    if (remaining > 0) {
+      kpiAlarms.textContent = `▲ ${remaining} ALARME${remaining > 1 ? 'S' : ''} ACTIVE${remaining > 1 ? 'S' : ''}`;
+      kpiAlarms.className = 'kpi-value red';
+    } else {
+      kpiAlarms.textContent = '✓ TOUTES TRAITÉES';
+      kpiAlarms.className = 'kpi-value green';
+    }
+
+    // Pastilles d'alerte sur les onglets
+    const m3HasAlert = alarms.some(a => a.mode === 'mode3' && !a.assignedTo);
+    const m1HasAlert = alarms.some(a => a.mode === 'mode1' && !a.assignedTo);
+    document.querySelector('[data-view="mode3"]').classList.toggle('has-alert', m3HasAlert);
+    document.querySelector('[data-view="mode1"]').classList.toggle('has-alert', m1HasAlert);
+  }
+
+  function inspectSite(siteName) {
+    showToast(`Supervision : ${siteName}`, 'Communication automate nominale. Aucune alerte active sur ce bâtiment.', false);
+  }
+
+  function showToast(title, body, isWarning) {
+    const toast = document.getElementById('feedbackToast');
+    document.getElementById('toastTitle').textContent = title;
+    document.getElementById('toastBody').textContent = body;
+    toast.classList.toggle('error', Boolean(isWarning));
+    toast.classList.add('show');
+
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => {
+      toast.classList.remove('show');
+    }, 5500);
+  }
+
+  function resetSimulation() {
+    alarms = JSON.parse(JSON.stringify(INITIAL_ALARMS));
+    currentStepIndex = 0;
+    totalScore = 0;
+    decisionLogs = [];
+    renderAlarms();
+    updateKPIs();
+    updateScenarioBanner();
+    switchView('mode3');
+    showToast('Simulateur réinitialisé', 'Toutes les alertes sont de nouveau actives pour une nouvelle session.', false);
+  }
+
+  // =========================================================
+  // GÉNÉRATION DE LA FICHE D'ÉVALUATION PDF (PRINT TO PDF)
+  // =========================================================
+  function exportPDF() {
+    const learner = document.getElementById('learnerName').value.trim() || 'Apprenant non renseigné';
+    const now = new Date();
+    document.getElementById('pdfDate').textContent = now.toLocaleDateString('fr-FR') + ' à ' + now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    document.getElementById('pdfLearnerName').textContent = learner;
+    document.getElementById('pdfFinalScore').textContent = `${totalScore} / 100 pts`;
+
+    const completedCount = decisionLogs.length;
+    document.getElementById('pdfCompletionStatus').textContent =
+      completedCount === SCENARIO_STEPS.length
+        ? 'Scénario complet (4/4 alertes traitées)'
+        : `Partiel (${completedCount}/4 alertes traitées)`;
+
+    let comment = 'Acquisition solide des réflexes de diagnostic GTB et d\'orientation des équipes techniques.';
+    if (totalScore < 50) {
+      comment = 'Des lacunes dans l\'identification des spécialités techniques ou des niveaux d\'urgence. À retravailler.';
+    } else if (totalScore < 80) {
+      comment = 'Bon diagnostic global, quelques ajustements nécessaires sur le choix du spécialiste ou la priorité.';
+    }
+    document.getElementById('pdfSummaryComment').textContent = comment;
+
+    const tbody = document.getElementById('pdfLogBody');
+    tbody.innerHTML = '';
+
+    alarms.forEach(alarm => {
+      const log = decisionLogs.find(d => d.alarmId === alarm.id);
+      const tr = document.createElement('tr');
+      if (log) {
+        tr.innerHTML = `
+          <td><strong>${log.equip}</strong><br><span style="font-size:8.5pt; color:#475569;">${log.severity}</span></td>
+          <td>${log.diagTitle}</td>
+          <td>${log.techInfo}</td>
+          <td>${log.taskSummary}<br><em style="font-size:8.5pt; color:#334155;">Motif : ${log.justification}</em></td>
+          <td><strong>${log.points} / 25</strong></td>
+          <td>${log.status}</td>
+        `;
+      } else {
+        tr.innerHTML = `
+          <td><strong>${alarm.equip}</strong><br><span style="font-size:8.5pt; color:#475569;">${alarm.sevLabel}</span></td>
+          <td style="color:#94a3b8;">Non effectué</td>
+          <td style="color:#94a3b8;">Non assignée</td>
+          <td style="color:#94a3b8;">—</td>
+          <td><strong>0 / 25</strong></td>
+          <td style="color:#dc2626;">Non traitée</td>
+        `;
+      }
+      tbody.appendChild(tr);
+    });
+
+    const notesContainer = document.getElementById('pdfNotesList');
+    if (decisionLogs.length > 0) {
+      notesContainer.innerHTML = decisionLogs
+        .map(d => `<div style="margin-bottom:5px;"><strong>${d.equip} (${d.techName}) :</strong> [${d.justification}] ${d.note}</div>`)
+        .join('');
+    } else {
+      notesContainer.textContent = 'Aucune intervention enregistrée lors de cette session.';
+    }
+
+    window.print();
+  }
+
+  init();
+</script>
+</body>
+</html>
