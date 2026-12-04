@@ -26,7 +26,45 @@
     --red-border: rgba(239, 68, 68, 0.5);
     --blue: #38bdf8;
     --purple: #a855f7;
+    --accent-ui: #a855f7;
+    --accent-ui-soft: rgba(168, 85, 247, 0.18);
+    --accent-ui-border: rgba(168, 85, 247, 0.45);
+    --bg-gradient: none;
+    --topbar-bg: #0d0a14;
+    --banner-bg: linear-gradient(90deg, #1d162b 0%, #241b36 50%, #1d162b 100%);
     --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  /* Thème 2 : Bleu foncé dégradé */
+  body[data-theme="blue-grad"] {
+    --bg-main: #040b18;
+    --bg-gradient: linear-gradient(135deg, #040b18 0%, #091a38 52%, #0f2c5c 100%);
+    --bg-card: rgba(11, 27, 56, 0.88);
+    --bg-card-hover: rgba(17, 40, 82, 0.95);
+    --bg-elevated: #143266;
+    --border-subtle: rgba(56, 189, 248, 0.16);
+    --border-strong: rgba(56, 189, 248, 0.34);
+    --accent-ui: #38bdf8;
+    --accent-ui-soft: rgba(56, 189, 248, 0.18);
+    --accent-ui-border: rgba(56, 189, 248, 0.5);
+    --topbar-bg: rgba(3, 9, 20, 0.92);
+    --banner-bg: linear-gradient(90deg, rgba(8, 22, 46, 0.92) 0%, rgba(15, 44, 92, 0.92) 50%, rgba(8, 22, 46, 0.92) 100%);
+  }
+
+  /* Thème 3 : Noir & Mauve dégradé (lueur radiale magenta/mauve en bas à droite) */
+  body[data-theme="noir-mauve"] {
+    --bg-main: #020105;
+    --bg-gradient: radial-gradient(circle at 96% 96%, #d900a8 0%, #6d0762 22%, #2b063b 44%, #090211 66%, #020105 84%);
+    --bg-card: rgba(14, 7, 20, 0.86);
+    --bg-card-hover: rgba(28, 12, 38, 0.92);
+    --bg-elevated: #230d30;
+    --border-subtle: rgba(230, 57, 190, 0.18);
+    --border-strong: rgba(230, 57, 190, 0.42);
+    --accent-ui: #e639be;
+    --accent-ui-soft: rgba(230, 57, 190, 0.2);
+    --accent-ui-border: rgba(230, 57, 190, 0.55);
+    --topbar-bg: rgba(4, 2, 8, 0.92);
+    --banner-bg: linear-gradient(90deg, rgba(10, 4, 16, 0.92) 0%, rgba(38, 9, 52, 0.92) 50%, rgba(10, 4, 16, 0.92) 100%);
   }
 
   * {
@@ -37,17 +75,21 @@
 
   body {
     background-color: var(--bg-main);
+    background-image: var(--bg-gradient);
+    background-attachment: fixed;
     color: var(--text-primary);
     font-family: var(--font-sans);
     min-height: 100vh;
     display: flex;
     flex-direction: column;
     overflow-x: hidden;
+    transition: background-color 0.25s ease, color 0.25s ease;
   }
 
   /* Barre supérieure pédagogique & navigation */
   .top-bar {
-    background: #0d0a14;
+    background: var(--topbar-bg);
+    backdrop-filter: blur(8px);
     border-bottom: 1px solid var(--border-subtle);
     padding: 10px 24px;
     display: flex;
@@ -67,7 +109,7 @@
   }
 
   .brand-badge {
-    background: linear-gradient(135deg, #2e2442, #1f182e);
+    background: linear-gradient(135deg, var(--bg-elevated), var(--bg-card));
     border: 1px solid var(--border-strong);
     color: var(--green);
     font-size: 11px;
@@ -81,7 +123,7 @@
   .mode-tabs {
     display: flex;
     gap: 6px;
-    background: #171222;
+    background: rgba(0, 0, 0, 0.28);
     padding: 4px;
     border-radius: 10px;
     border: 1px solid var(--border-subtle);
@@ -108,9 +150,9 @@
   }
 
   .mode-tab.active {
-    background: #2b233d;
+    background: var(--bg-elevated);
     color: var(--text-primary);
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+    box-shadow: inset 0 0 0 1px var(--accent-ui-border);
   }
 
   .mode-tab .dot {
@@ -135,6 +177,50 @@
     display: flex;
     align-items: center;
     gap: 10px;
+  }
+
+  /* Sélecteur de thème à 3 pastilles rondes */
+  .theme-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: rgba(0, 0, 0, 0.28);
+    border: 1px solid var(--border-subtle);
+    padding: 5px 9px;
+    border-radius: 999px;
+  }
+
+  .theme-dot {
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(255, 255, 255, 0.35);
+    cursor: pointer;
+    padding: 0;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+  }
+
+  .theme-dot:hover {
+    transform: scale(1.18);
+    border-color: #ffffff;
+  }
+
+  .theme-dot.active {
+    transform: scale(1.18);
+    border-color: #ffffff;
+    box-shadow: 0 0 0 2px var(--accent-ui);
+  }
+
+  .theme-dot.dot-violet {
+    background: linear-gradient(135deg, #2b2042, #120e1b);
+  }
+
+  .theme-dot.dot-blue {
+    background: linear-gradient(135deg, #0f2c5c, #040b18);
+  }
+
+  .theme-dot.dot-noir-mauve {
+    background: radial-gradient(circle at 80% 80%, #d900a8 0%, #3a0747 52%, #020105 90%);
   }
 
   .learner-chip {
@@ -196,7 +282,7 @@
 
   /* Bandeau scénario guidé */
   .scenario-banner {
-    background: linear-gradient(90deg, #1d162b 0%, #241b36 50%, #1d162b 100%);
+    background: var(--banner-bg);
     border-bottom: 1px solid var(--border-subtle);
     padding: 12px 24px;
     display: flex;
@@ -215,9 +301,9 @@
   }
 
   .step-pill {
-    background: rgba(168, 85, 247, 0.2);
-    border: 1px solid rgba(168, 85, 247, 0.45);
-    color: #d8b4fe;
+    background: var(--accent-ui-soft);
+    border: 1px solid var(--accent-ui-border);
+    color: var(--text-primary);
     font-size: 11px;
     font-weight: 700;
     padding: 4px 10px;
@@ -1138,6 +1224,11 @@
     </div>
 
     <div class="eval-controls">
+      <div class="theme-dots" role="group" aria-label="Sélecteur de thème visuel">
+        <button type="button" class="theme-dot dot-violet active" data-theme-btn="default" title="Thème 1 : Violet Sombre (Actuel)" onclick="setTheme('default')"></button>
+        <button type="button" class="theme-dot dot-blue" data-theme-btn="blue-grad" title="Thème 2 : Bleu Foncé Dégradé" onclick="setTheme('blue-grad')"></button>
+        <button type="button" class="theme-dot dot-noir-mauve" data-theme-btn="noir-mauve" title="Thème 3 : Noir &amp; Mauve Dégradé" onclick="setTheme('noir-mauve')"></button>
+      </div>
       <div class="learner-chip">
         <span>Apprenant :</span>
         <input type="text" id="learnerName" value="Alex Martin" placeholder="Nom Prénom">
@@ -2155,7 +2246,39 @@
   // =========================================================
   // INITIALISATION & NAVIGATION
   // =========================================================
+  function setTheme(themeName) {
+    if (themeName === 'default') {
+      document.body.removeAttribute('data-theme');
+    } else {
+      document.body.setAttribute('data-theme', themeName);
+    }
+
+    document.querySelectorAll('.theme-dot').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.themeBtn === themeName);
+    });
+
+    try {
+      localStorage.setItem('gtb_sim_theme', themeName);
+    } catch (e) {
+      // Ignorer si le stockage local est bloqué
+    }
+  }
+
+  function initTheme() {
+    let saved = 'default';
+    try {
+      saved = localStorage.getItem('gtb_sim_theme') || 'default';
+    } catch (e) {
+      saved = 'default';
+    }
+    if (!['default', 'blue-grad', 'noir-mauve'].includes(saved)) {
+      saved = 'default';
+    }
+    setTheme(saved);
+  }
+
   function init() {
+    initTheme();
     renderAlarms();
     renderDiagOptions();
     renderTechOptions();
