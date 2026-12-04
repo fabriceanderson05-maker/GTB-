@@ -497,6 +497,59 @@
     animation: mapRedCoreBlink 1.6s ease-in-out infinite;
   }
 
+  /* Animation des flux énergétiques Sankey & Télémétrie Live (Mode 02) */
+  @keyframes sankeyFlowMove {
+    from {
+      stroke-dashoffset: 60;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  .sankey-pulse {
+    fill: none;
+    stroke-linecap: round;
+    stroke-dasharray: 12 48;
+    animation: sankeyFlowMove 2.2s linear infinite;
+    pointer-events: none;
+  }
+
+  .sankey-pulse.slow {
+    animation-duration: 3.1s;
+  }
+
+  .sankey-pulse.fast {
+    animation-duration: 1.65s;
+  }
+
+  .live-telemetry-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: rgba(124, 227, 82, 0.12);
+    border: 1px solid rgba(124, 227, 82, 0.38);
+    color: var(--green);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    padding: 5px 12px;
+    border-radius: 999px;
+  }
+
+  .live-telemetry-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 8px var(--green);
+    animation: pulse 1.4s infinite;
+  }
+
+  .kpi-value {
+    transition: color 0.3s ease;
+  }
+
   .site-row.warn-highlight {
     border-color: var(--amber-border);
     background: linear-gradient(90deg, rgba(245,158,11,0.10), var(--bg-card));
@@ -1250,23 +1303,29 @@
          MODE 02 : ÉNERGIE & DÉCRET TERTIAIRE
          ========================================================= -->
     <section id="view-mode2" class="view-section">
-      <div class="view-header" style="text-align:left;">
-        <span class="mode-pill">MODE 02 • ÉNERGIE &amp; DÉCRET TERTIAIRE</span>
-        <h1 class="view-title">Comptage, Flux Énergétiques &amp; Trajectoire</h1>
+      <div class="view-header split">
+        <div>
+          <span class="mode-pill">MODE 02 • ÉNERGIE &amp; DÉCRET TERTIAIRE</span>
+          <h1 class="view-title">Comptage, Flux Énergétiques &amp; Trajectoire</h1>
+        </div>
+        <div class="live-telemetry-badge" id="m2TelemetryBadge">
+          <span class="live-telemetry-dot"></span>
+          <span id="m2TelemetryText">TÉLÉMÉTRIE LIVE • 328 kW</span>
+        </div>
       </div>
 
       <div class="kpi-row">
         <div class="kpi-card stacked">
           <span class="kpi-label">Consommation Totale</span>
-          <span class="kpi-value">1 842 MWh</span>
+          <span class="kpi-value" id="m2TotalConso">1 842,4 MWh</span>
         </div>
         <div class="kpi-card stacked">
           <span class="kpi-label">Variation Climatique (DJU)</span>
-          <span class="kpi-value red">-23 % DJU</span>
+          <span class="kpi-value red" id="m2DjuVal">-23,0 % DJU</span>
         </div>
         <div class="kpi-card stacked">
           <span class="kpi-label">Intensité Énergétique</span>
-          <span class="kpi-value">142 kWh/m²·an</span>
+          <span class="kpi-value" id="m2IntensityVal">142,1 kWh/m²·an</span>
         </div>
         <div class="kpi-card stacked">
           <span class="kpi-label">Objectif Décret Tertiaire</span>
@@ -1277,49 +1336,64 @@
       <div class="grid-2">
         <!-- Flux Sankey & Répartition mensuelle -->
         <div class="panel">
-          <div class="panel-title">Flux Énergétiques (Sankey &amp; Répartition)</div>
+          <div class="panel-title">
+            <span>Flux Énergétiques (Sankey &amp; Répartition)</span>
+            <span style="font-size:11px; color:var(--green); font-weight:600;" id="m2FluxStatus">Flux temps réel actifs</span>
+          </div>
           <svg viewBox="0 0 520 205" width="100%" style="display:block; margin-bottom:10px;">
             <!-- Sources gauche -->
             <rect x="85" y="12" width="12" height="82" fill="#7ce352" rx="2"/>
             <text x="78" y="48" fill="#fff" font-size="12" font-weight="700" text-anchor="end">Électricité</text>
-            <text x="78" y="63" fill="#7ce352" font-size="11" text-anchor="end">1 042 MWh</text>
+            <text x="78" y="63" fill="#7ce352" font-size="11" font-weight="600" text-anchor="end" id="sankeyElecVal">1 042 MWh</text>
 
             <rect x="85" y="112" width="12" height="38" fill="#38bdf8" rx="2"/>
             <text x="78" y="128" fill="#fff" font-size="12" font-weight="700" text-anchor="end">Gaz</text>
-            <text x="78" y="142" fill="#ef4444" font-size="11" text-anchor="end">572 MWh</text>
+            <text x="78" y="142" fill="#ef4444" font-size="11" font-weight="600" text-anchor="end" id="sankeyGazVal">572 MWh</text>
 
             <rect x="85" y="164" width="12" height="28" fill="#94a3b8" rx="2"/>
             <text x="78" y="176" fill="#fff" font-size="12" font-weight="700" text-anchor="end">Réseau Urbain</text>
-            <text x="78" y="190" fill="#94a3b8" font-size="11" text-anchor="end">228 MWh</text>
+            <text x="78" y="190" fill="#94a3b8" font-size="11" font-weight="600" text-anchor="end" id="sankeyUrbainVal">228 MWh</text>
 
-            <!-- Flux courbes -->
-            <path d="M97,28 C210,28 240,22 365,22 L365,42 C240,42 210,48 97,48 Z" fill="rgba(124,227,82,0.55)"/>
-            <path d="M97,48 C210,48 240,72 365,72 L365,92 C240,92 210,68 97,68 Z" fill="rgba(124,227,82,0.7)"/>
-            <path d="M97,68 C210,68 240,122 365,122 L365,132 C240,132 210,78 97,78 Z" fill="rgba(168,85,247,0.65)"/>
-            <path d="M97,78 C210,78 240,168 365,168 L365,184 C240,184 210,94 97,94 Z" fill="rgba(56,189,248,0.65)"/>
+            <!-- Rubans Sankey de fond -->
+            <path d="M97,28 C210,28 240,22 365,22 L365,42 C240,42 210,48 97,48 Z" fill="rgba(124,227,82,0.34)"/>
+            <path d="M97,48 C210,48 240,72 365,72 L365,92 C240,92 210,68 97,68 Z" fill="rgba(124,227,82,0.44)"/>
+            <path d="M97,68 C210,68 240,122 365,122 L365,132 C240,132 210,78 97,78 Z" fill="rgba(168,85,247,0.42)"/>
+            <path d="M97,78 C210,78 240,168 365,168 L365,184 C240,184 210,94 97,94 Z" fill="rgba(56,189,248,0.42)"/>
 
-            <path d="M97,114 C210,114 240,34 365,34 L365,54 C240,54 210,134 97,134 Z" fill="rgba(239,68,68,0.65)"/>
-            <path d="M97,134 C210,134 240,132 365,132 L365,142 C240,142 210,144 97,144 Z" fill="rgba(245,158,11,0.65)"/>
+            <path d="M97,114 C210,114 240,34 365,34 L365,54 C240,54 210,134 97,134 Z" fill="rgba(239,68,68,0.42)"/>
+            <path d="M97,134 C210,134 240,132 365,132 L365,142 C240,142 210,144 97,144 Z" fill="rgba(245,158,11,0.42)"/>
 
-            <path d="M97,166 C210,166 240,86 365,86 L365,98 C240,98 210,178 97,178 Z" fill="rgba(245,158,11,0.55)"/>
-            <path d="M97,178 C210,178 240,142 365,142 L365,150 C240,150 210,188 97,188 Z" fill="rgba(148,163,184,0.55)"/>
+            <path d="M97,166 C210,166 240,86 365,86 L365,98 C240,98 210,178 97,178 Z" fill="rgba(245,158,11,0.36)"/>
+            <path d="M97,178 C210,178 240,142 365,142 L365,150 C240,150 210,188 97,188 Z" fill="rgba(148,163,184,0.36)"/>
+
+            <!-- Impulsions lumineuses animées le long des courbes de Bézier -->
+            <path d="M97,38 C210,38 240,32 365,32" class="sankey-pulse" stroke="#bbf7d0" stroke-width="3.5"/>
+            <path d="M97,58 C210,58 240,82 365,82" class="sankey-pulse fast" stroke="#7ce352" stroke-width="4.5"/>
+            <path d="M97,73 C210,73 240,127 365,127" class="sankey-pulse slow" stroke="#e9d5ff" stroke-width="3"/>
+            <path d="M97,86 C210,86 240,176 365,176" class="sankey-pulse" stroke="#bae6fd" stroke-width="3.5"/>
+
+            <path d="M97,124 C210,124 240,44 365,44" class="sankey-pulse fast" stroke="#fca5a5" stroke-width="4.5"/>
+            <path d="M97,139 C210,139 240,137 365,137" class="sankey-pulse slow" stroke="#fde68a" stroke-width="3"/>
+
+            <path d="M97,172 C210,172 240,92 365,92" class="sankey-pulse" stroke="#fcd34d" stroke-width="3"/>
+            <path d="M97,183 C210,183 240,146 365,146" class="sankey-pulse slow" stroke="#e2e8f0" stroke-width="2.5"/>
 
             <!-- Usages droite -->
             <rect x="365" y="14" width="12" height="44" fill="#ef4444" rx="2"/>
             <text x="384" y="32" fill="#fff" font-size="12" font-weight="700">Chauffage</text>
-            <text x="384" y="47" fill="#ef4444" font-size="11">712 MWh</text>
+            <text x="384" y="47" fill="#ef4444" font-size="11" font-weight="600" id="sankeyChauffageVal">712 MWh</text>
 
             <rect x="365" y="70" width="12" height="30" fill="#f59e0b" rx="2"/>
             <text x="384" y="83" fill="#fff" font-size="12" font-weight="700">CVC (Ventil./Clim)</text>
-            <text x="384" y="97" fill="#f59e0b" font-size="11">548 MWh</text>
+            <text x="384" y="97" fill="#f59e0b" font-size="11" font-weight="600" id="sankeyCvcVal">548 MWh</text>
 
             <rect x="365" y="118" width="12" height="28" fill="#a855f7" rx="2"/>
             <text x="384" y="131" fill="#fff" font-size="12" font-weight="700">ECS (Eau Chaude)</text>
-            <text x="384" y="145" fill="#c084fc" font-size="11">264 MWh</text>
+            <text x="384" y="145" fill="#c084fc" font-size="11" font-weight="600" id="sankeyEcsVal">264 MWh</text>
 
             <rect x="365" y="164" width="12" height="24" fill="#38bdf8" rx="2"/>
             <text x="384" y="176" fill="#fff" font-size="12" font-weight="700">Éclairage &amp; Aux.</text>
-            <text x="384" y="190" fill="#38bdf8" font-size="11">318 MWh</text>
+            <text x="384" y="190" fill="#38bdf8" font-size="11" font-weight="600" id="sankeyEclVal">318 MWh</text>
           </svg>
 
           <!-- Histogramme mensuel corrigé -->
@@ -1344,12 +1418,17 @@
               <rect x="288" y="38" width="24" height="34" fill="#7ce352"/><rect x="288" y="72" width="24" height="22" fill="#ef4444"/><rect x="288" y="94" width="24" height="18" fill="#94a3b8"/>
               <rect x="324" y="30" width="24" height="34" fill="#7ce352"/><rect x="324" y="64" width="24" height="26" fill="#ef4444"/><rect x="324" y="90" width="24" height="22" fill="#38bdf8"/>
               <rect x="360" y="24" width="24" height="34" fill="#7ce352"/><rect x="360" y="58" width="24" height="28" fill="#ef4444"/><rect x="360" y="86" width="24" height="26" fill="#38bdf8"/>
-              <polyline points="12,25 48,18 84,32 120,38 156,48 192,52 228,50 264,44 300,38 336,30 372,24" fill="none" stroke="#ffffff" stroke-width="1.8"/>
+              <!-- Mois en cours (Déc - Live) -->
+              <rect id="m2LiveBarTop" x="396" y="20" width="24" height="36" fill="#7ce352" stroke="#ffffff" stroke-width="1"/>
+              <rect id="m2LiveBarMid" x="396" y="56" width="24" height="30" fill="#ef4444"/>
+              <rect x="396" y="86" width="24" height="26" fill="#38bdf8"/>
+              <polyline id="m2MonthlyLine" points="12,25 48,18 84,32 120,38 156,48 192,52 228,50 264,44 300,38 336,30 372,24 408,20" fill="none" stroke="#ffffff" stroke-width="1.8"/>
+              <circle id="m2LiveMonthDot" cx="408" cy="20" r="3.5" fill="#7ce352" stroke="#ffffff" stroke-width="1.2"/>
               <g fill="#94a3b8" font-size="10" text-anchor="middle">
                 <text x="12" y="125">Jan</text><text x="48" y="125">Fév</text><text x="84" y="125">Mar</text>
                 <text x="120" y="125">Avr</text><text x="156" y="125">Mai</text><text x="192" y="125">Juin</text>
                 <text x="228" y="125">Juil</text><text x="264" y="125">Août</text><text x="300" y="125">Sept</text>
-                <text x="336" y="125">Oct</text><text x="372" y="125">Nov</text>
+                <text x="336" y="125">Oct</text><text x="372" y="125">Nov</text><text x="408" y="125" fill="#7ce352" font-weight="700">Déc*</text>
               </g>
             </g>
           </svg>
@@ -1357,7 +1436,10 @@
 
         <!-- Trajectoire Décret Tertiaire 2022-2030 -->
         <div class="panel">
-          <div class="panel-title">Trajectoire Décret Tertiaire (2022–2030)</div>
+          <div class="panel-title">
+            <span>Trajectoire Décret Tertiaire (2022–2030)</span>
+            <span style="font-size:11px; color:var(--text-secondary);" id="m2DecretLiveNote">Point 2026 mesuré en direct</span>
+          </div>
           <div style="font-size:11.5px; color:var(--text-secondary); margin-bottom:10px; display:flex; gap:16px; flex-wrap:wrap;">
             <span><strong style="color:#94a3b8;">—</strong> Consommation de Référence</span>
             <span><strong style="color:var(--green);">•••</strong> Objectif Cabs / -40%</span>
@@ -1390,15 +1472,17 @@
               <rect x="384" y="178" width="26" height="97" fill="#7ce352"/><rect x="384" y="148" width="26" height="30" fill="#f59e0b"/><rect x="384" y="136" width="26" height="12" fill="#ef4444"/>
             </g>
             <!-- Courbe réelle -->
-            <polyline points="68,58 116,74 164,66 212,76 260,92 308,85 356,105 404,118" fill="none" stroke="#ffffff" stroke-width="2.2"/>
+            <polyline id="m2DecretPolyline" points="68,58 116,74 164,66 212,76 260,92 308,85 356,105 404,118" fill="none" stroke="#ffffff" stroke-width="2.2"/>
             <circle cx="68" cy="58" r="4.5" fill="#ef4444"/>
             <circle cx="116" cy="74" r="4.5" fill="#ef4444"/>
             <circle cx="164" cy="66" r="4.5" fill="#f59e0b"/>
             <circle cx="212" cy="76" r="4.5" fill="#f59e0b"/>
-            <circle cx="260" cy="92" r="4.5" fill="#ef4444"/>
-            <circle cx="308" cy="85" r="4.5" fill="#ef4444"/>
-            <circle cx="356" cy="105" r="4.5" fill="#ef4444"/>
-            <circle cx="404" cy="118" r="4.5" fill="#ef4444"/>
+            <!-- Point 2026 vivant (pulsant + ajustable selon résolutions) -->
+            <circle id="m2CurrentYearHalo" class="map-red-halo" cx="260" cy="92" r="10" fill="rgba(239,68,68,0.45)"/>
+            <circle id="m2CurrentYearDot" cx="260" cy="92" r="5" fill="#ef4444" stroke="#ffffff" stroke-width="1.5"/>
+            <circle cx="308" cy="85" r="4.5" fill="#ef4444" opacity="0.55"/>
+            <circle cx="356" cy="105" r="4.5" fill="#ef4444" opacity="0.55"/>
+            <circle cx="404" cy="118" r="4.5" fill="#ef4444" opacity="0.55"/>
             <!-- Cible étoile 2030 -->
             <polygon points="452,132 456,141 466,142 458,148 460,158 452,152 444,158 446,148 438,142 448,141" fill="#f59e0b"/>
             <text x="452" y="172" fill="#f59e0b" font-size="11" font-weight="700" text-anchor="middle">Cible</text>
@@ -1406,7 +1490,7 @@
             <!-- Années -->
             <g fill="#94a3b8" font-size="11" text-anchor="middle">
               <text x="68" y="293">2022</text><text x="116" y="293">2023</text><text x="164" y="293">2024</text>
-              <text x="212" y="293">2025</text><text x="260" y="293">2026</text><text x="308" y="293">2027</text>
+              <text x="212" y="293">2025</text><text x="260" y="293" fill="#ffffff" font-weight="700">2026</text><text x="308" y="293">2027</text>
               <text x="356" y="293">2028</text><text x="404" y="293">2029</text><text x="452" y="293">2030</text>
             </g>
           </svg>
@@ -2065,6 +2149,8 @@
   let selectedDiagId = '';
   let selectedTechId = 'tech1';
   let decisionLogs = [];
+  let energyTelemetryTimer = null;
+  let telemetryTick = 0;
 
   // =========================================================
   // INITIALISATION & NAVIGATION
@@ -2075,11 +2161,13 @@
     renderTechOptions();
     updateScenarioBanner();
     updateKPIs();
+    startEnergyTelemetry();
   }
 
   function switchView(viewId) {
-    document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
-    document.getElementById('view-' + viewId).classList.add('active');
+    document.querySelectorAll('.view-section').forEach(sec => sec.classList.remove('active'));
+    const targetSec = document.getElementById(`view-${viewId}`);
+    if (targetSec) targetSec.classList.add('active');
 
     document.querySelectorAll('.mode-tab').forEach(tab => {
       tab.classList.toggle('active', tab.dataset.view === viewId);
@@ -2087,28 +2175,120 @@
   }
 
   function updateScenarioBanner() {
-    const stepCounter = document.getElementById('stepCounter');
+    const scoreEl = document.getElementById('scoreDisplay');
+    const stepEl = document.getElementById('stepCounter');
     const titleEl = document.getElementById('scenarioTitle');
-    const instEl = document.getElementById('scenarioInstruction');
+    const instrEl = document.getElementById('scenarioInstruction');
+    const hintBtn = document.getElementById('hintBtn');
 
-    if (currentStepIndex >= SCENARIO_STEPS.length) {
-      stepCounter.textContent = 'SCÉNARIO TERMINÉ';
-      titleEl.textContent = 'Toutes les alertes du parcours ont été traitées !';
-      instEl.textContent = 'Vous pouvez maintenant exporter votre fiche d\'évaluation au format PDF via le bouton vert en haut à droite.';
-      document.getElementById('hintBtn').style.display = 'none';
-    } else {
+    if (scoreEl) scoreEl.textContent = totalScore;
+
+    if (currentStepIndex < SCENARIO_STEPS.length) {
       const step = SCENARIO_STEPS[currentStepIndex];
-      stepCounter.textContent = `ÉTAPE ${currentStepIndex + 1} / ${SCENARIO_STEPS.length}`;
-      titleEl.textContent = step.title;
-      instEl.textContent = step.instruction;
-      document.getElementById('hintBtn').style.display = 'inline-flex';
+      if (stepEl) stepEl.textContent = `ÉTAPE ${currentStepIndex + 1} / ${SCENARIO_STEPS.length}`;
+      if (titleEl) titleEl.textContent = step.title;
+      if (instrEl) instrEl.textContent = step.instruction;
+      if (hintBtn) hintBtn.style.display = 'inline-flex';
+    } else {
+      if (stepEl) stepEl.textContent = 'SCÉNARIO TERMINÉ';
+      if (titleEl) titleEl.textContent = 'Toutes les alertes ont été traitées !';
+      if (instrEl) instrEl.textContent = `Score final : ${totalScore} / 100 pts. Vous pouvez télécharger la fiche d'évaluation PDF ou réinitialiser le simulateur.`;
+      if (hintBtn) hintBtn.style.display = 'none';
     }
-    document.getElementById('scoreDisplay').textContent = totalScore;
   }
 
   function showHint() {
     if (currentStepIndex < SCENARIO_STEPS.length) {
-      showToast('Indice pédagogique', SCENARIO_STEPS[currentStepIndex].hint, false);
+      const step = SCENARIO_STEPS[currentStepIndex];
+      showToast('Indice pédagogique', step.hint, false);
+    }
+  }
+
+  function startEnergyTelemetry() {
+    if (energyTelemetryTimer) clearInterval(energyTelemetryTimer);
+    updateEnergyLiveValues();
+    energyTelemetryTimer = setInterval(updateEnergyLiveValues, 2500);
+  }
+
+  function updateEnergyLiveValues() {
+    telemetryTick++;
+    const resolvedCount = alarms.filter(a => Boolean(a.assignedTo)).length;
+    const isBoilerResolved = alarms.some(a => a.id === 'AL-02' && Boolean(a.assignedTo));
+    const isCtaResolved = alarms.some(a => a.id === 'AL-01' && Boolean(a.assignedTo));
+
+    // Légère oscillation réaliste autour des valeurs nominales + gains liés aux résolutions
+    const wave = Math.sin(telemetryTick * 0.9);
+    const wave2 = Math.cos(telemetryTick * 0.65);
+
+    const elec = Math.round(1042 - (isCtaResolved ? 26 : 0) + wave * 3);
+    const gaz = Math.round(572 - (isBoilerResolved ? 34 : 0) + wave2 * 3);
+    const urbain = Math.round(228 - resolvedCount * 2 + wave * 1.5);
+    const totalMwh = elec + gaz + urbain;
+
+    const chauffage = Math.round(gaz * 0.86 + elec * 0.21);
+    const cvc = Math.round(elec * 0.42 + urbain * 0.48);
+    const ecs = Math.round(gaz * 0.14 + elec * 0.11 + urbain * 0.30);
+    const ecl = Math.max(240, totalMwh - chauffage - cvc - ecs);
+
+    const instantKw = Math.round(328 - resolvedCount * 11 + wave * 5);
+    const djuVar = (-23.0 + resolvedCount * 0.8 + wave2 * 0.2).toFixed(1);
+    const intensity = (totalMwh / 12.96).toFixed(1);
+    const decretGap = (-6.4 + resolvedCount * 1.4 + wave * 0.15).toFixed(1);
+
+    // Mise à jour des 4 KPI du Mode 02
+    const totalEl = document.getElementById('m2TotalConso');
+    if (!totalEl) return;
+
+    totalEl.textContent = `${totalMwh.toLocaleString('fr-FR')} MWh`;
+    document.getElementById('m2DjuVal').textContent = `${djuVar.replace('.', ',')} % DJU`;
+    document.getElementById('m2IntensityVal').textContent = `${intensity.replace('.', ',')} kWh/m²·an`;
+
+    const decretEl = document.getElementById('decretEcart');
+    const numericGap = parseFloat(decretGap);
+    decretEl.textContent = `ÉCART ${numericGap >= 0 ? '+' : ''}${decretGap.replace('.', ',')} %`;
+    decretEl.className = numericGap >= -1.5 ? 'kpi-value green' : (numericGap >= -4.0 ? 'kpi-value amber' : 'kpi-value red');
+
+    // Badge télémétrie en direct
+    document.getElementById('m2TelemetryText').textContent = `TÉLÉMÉTRIE LIVE • ${instantKw} kW`;
+    document.getElementById('m2FluxStatus').textContent = resolvedCount > 0
+      ? `Optimisation active (-${resolvedCount * 11} kW)`
+      : 'Flux temps réel actifs';
+
+    // Mise à jour des valeurs sur les nœuds du Sankey
+    document.getElementById('sankeyElecVal').textContent = `${elec.toLocaleString('fr-FR')} MWh`;
+    document.getElementById('sankeyGazVal').textContent = `${gaz.toLocaleString('fr-FR')} MWh`;
+    document.getElementById('sankeyUrbainVal').textContent = `${urbain} MWh`;
+
+    document.getElementById('sankeyChauffageVal').textContent = `${chauffage} MWh`;
+    document.getElementById('sankeyCvcVal').textContent = `${cvc} MWh`;
+    document.getElementById('sankeyEcsVal').textContent = `${ecs} MWh`;
+    document.getElementById('sankeyEclVal').textContent = `${ecl} MWh`;
+
+    // Animation du mois en cours (Déc*) sur l'histogramme mensuel
+    const decTopY = Math.round(20 + resolvedCount * 3 - wave * 2);
+    const decTopH = Math.max(24, 56 - decTopY);
+    const barTop = document.getElementById('m2LiveBarTop');
+    const dotMonth = document.getElementById('m2LiveMonthDot');
+    const polyMonth = document.getElementById('m2MonthlyLine');
+    if (barTop && dotMonth && polyMonth) {
+      barTop.setAttribute('y', decTopY);
+      barTop.setAttribute('height', decTopH);
+      dotMonth.setAttribute('cy', decTopY);
+      polyMonth.setAttribute('points', `12,25 48,18 84,32 120,38 156,48 192,52 228,50 264,44 300,38 336,30 372,24 408,${decTopY}`);
+    }
+
+    // Animation et ajustement du point actuel (2026) sur la trajectoire Décret Tertiaire
+    const y2026 = Math.round(92 + resolvedCount * 3 - wave * 1.5);
+    const dot2026 = document.getElementById('m2CurrentYearDot');
+    const halo2026 = document.getElementById('m2CurrentYearHalo');
+    const polyDecret = document.getElementById('m2DecretPolyline');
+    if (dot2026 && halo2026 && polyDecret) {
+      dot2026.setAttribute('cy', y2026);
+      halo2026.setAttribute('cy', y2026);
+      const dotColor = numericGap >= -1.5 ? '#7ce352' : (numericGap >= -4.0 ? '#f59e0b' : '#ef4444');
+      dot2026.setAttribute('fill', dotColor);
+      halo2026.setAttribute('fill', numericGap >= -1.5 ? 'rgba(124,227,82,0.4)' : 'rgba(239,68,68,0.45)');
+      polyDecret.setAttribute('points', `68,58 116,74 164,66 212,76 260,${y2026} 308,85 356,105 404,118`);
     }
   }
 
@@ -2328,6 +2508,7 @@
 
     renderAlarms();
     updateKPIs();
+    updateEnergyLiveValues();
     updateScenarioBanner();
     closeAssignModal();
 
@@ -2567,6 +2748,7 @@
 
     renderAlarms();
     updateKPIs();
+    updateEnergyLiveValues();
     updateScenarioBanner();
     switchView('mode1');
     showToast('Simulateur réinitialisé', 'Les 3 alertes critiques et l\'avertissement sont de nouveau actifs.', false);
