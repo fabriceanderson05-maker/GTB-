@@ -738,6 +738,24 @@
     border-radius: 14px;
     padding: 16px;
     text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+  }
+
+  .gauge-card:hover {
+    border-color: var(--border-strong);
+    transform: translateY(-2px);
+  }
+
+  .gauge-card.selected-equip {
+    border-color: var(--accent-ui-border);
+    box-shadow: 0 0 0 1px var(--accent-ui-border), 0 8px 22px rgba(0, 0, 0, 0.35);
+  }
+
+  .gauge-sub-hint {
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin-top: 4px;
   }
 
   /* MODE 04 : Confort & CVC */
@@ -1630,7 +1648,13 @@
         <!-- Colonne droite : Courbe Vibration/Température + Jauges santé -->
         <div>
           <div class="panel">
-            <div class="panel-title">Vibration / Température • Tendance Prédictive</div>
+            <div class="panel-title">
+              <span id="m3ChartTitle">Vibration / Température • Tendance Prédictive (CTA-01)</span>
+              <span class="live-telemetry-badge" style="padding:3px 9px; font-size:10px;">
+                <span class="live-telemetry-dot"></span>
+                <span id="m3LiveEquipTag">LIVE • CTA-01</span>
+              </span>
+            </div>
             <div style="font-size:11.5px; color:var(--text-secondary); margin-bottom:8px; display:flex; gap:18px; justify-content:center;">
               <span><strong style="color:#ffffff;">—</strong> Vibration (mm/s)</span>
               <span><strong style="color:var(--green);">—</strong> Température (°C)</span>
@@ -1654,12 +1678,17 @@
                 <line x1="42" y1="166" x2="485" y2="166"/>
               </g>
               <!-- Seuil prédictif -->
-              <line x1="42" y1="98" x2="485" y2="98" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="5,5"/>
+              <line id="m3ThresholdLine" x1="42" y1="98" x2="485" y2="98" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="5,5"/>
               <!-- Courbe Vibration -->
               <polyline id="vibLine" points="45,108 82,52 118,118 152,126 186,75 220,124 256,28 292,118 328,144 364,84 400,126 436,138 475,34" fill="none" stroke="#ffffff" stroke-width="2"/>
               <!-- Courbe Température -->
               <polyline id="tempLine" points="45,126 82,130 118,144 152,128 186,132 220,136 256,112 292,128 328,138 364,62 400,124 436,132 475,92" fill="none" stroke="#7ce352" stroke-width="2"/>
-              <g fill="#64748b" font-size="10.5" text-anchor="middle">
+              <!-- Points lumineux pulsants à l'extrémité droite -->
+              <circle id="vibLiveHalo" class="map-red-halo" cx="475" cy="34" r="9" fill="rgba(239,68,68,0.45)"/>
+              <circle id="vibLiveDot" cx="475" cy="34" r="4" fill="#ffffff" stroke="#ef4444" stroke-width="1.5"/>
+              <circle id="tempLiveHalo" class="map-red-halo" cx="475" cy="92" r="8" fill="rgba(124,227,82,0.35)"/>
+              <circle id="tempLiveDot" cx="475" cy="92" r="3.8" fill="#7ce352" stroke="#ffffff" stroke-width="1.2"/>
+              <g id="m3TimeAxis" fill="#64748b" font-size="10.5" text-anchor="middle">
                 <text x="55" y="182">08:00</text>
                 <text x="135" y="182">09:00</text>
                 <text x="215" y="182">10:00</text>
@@ -1671,30 +1700,36 @@
           </div>
 
           <div class="gauges-row">
-            <div class="gauge-card">
+            <div class="gauge-card selected-equip" id="gaugeCardCta" onclick="selectPredictiveEquip('cta')" title="Cliquer pour afficher les courbes du Ventilateur CTA-01">
               <div style="font-size:15px; font-weight:700; margin-bottom:8px;">Ventilateur CTA-01</div>
               <svg viewBox="0 0 180 105" width="165" style="display:block; margin:0 auto;">
                 <path d="M 25 90 A 65 65 0 0 1 155 90" fill="none" stroke="#332b45" stroke-width="14" stroke-linecap="round"/>
-                <path id="gaugeCtaArc" d="M 25 90 A 65 65 0 0 1 138 48" fill="none" stroke="#7ce352" stroke-width="14" stroke-linecap="round"/>
+                <path id="gaugeCtaArc" d="M 25 90 A 65 65 0 0 1 138 48" fill="none" stroke="#f59e0b" stroke-width="14" stroke-linecap="round"/>
                 <line id="gaugeCtaNeedle" x1="90" y1="90" x2="128" y2="52" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round"/>
                 <circle cx="90" cy="90" r="6" fill="#ffffff"/>
-                <g id="gaugeCtaAlertIcon" transform="translate(142,42)">
+                <g id="gaugeCtaAlertIcon" class="map-red-core" transform="translate(142,42)">
                   <circle r="11" fill="#ef4444"/>
                   <text y="4" fill="#fff" font-size="12" font-weight="800" text-anchor="middle">!</text>
                 </g>
               </svg>
-              <div style="font-size:14px; font-weight:700; color:var(--green);" id="gaugeCtaText">Santé : 74%</div>
+              <div style="font-size:14px; font-weight:700; color:var(--amber);" id="gaugeCtaText">Santé : 74%</div>
+              <div class="gauge-sub-hint" id="gaugeCtaHint">Courbe active • Cliquer pour inspecter</div>
             </div>
 
-            <div class="gauge-card">
+            <div class="gauge-card" id="gaugeCardBoiler" onclick="selectPredictiveEquip('boiler')" title="Cliquer pour afficher les courbes de la Chaudière 02">
               <div style="font-size:15px; font-weight:700; margin-bottom:8px;">Chaudière 02</div>
               <svg viewBox="0 0 180 105" width="165" style="display:block; margin:0 auto;">
                 <path d="M 25 90 A 65 65 0 0 1 155 90" fill="none" stroke="#332b45" stroke-width="14" stroke-linecap="round"/>
                 <path id="gaugeBoilerArc" d="M 25 90 A 65 65 0 0 1 144 56" fill="none" stroke="#7ce352" stroke-width="14" stroke-linecap="round"/>
                 <line id="gaugeBoilerNeedle" x1="90" y1="90" x2="122" y2="46" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round"/>
                 <circle cx="90" cy="90" r="6" fill="#ffffff"/>
+                <g id="gaugeBoilerAlertIcon" class="map-red-core" transform="translate(142,42)">
+                  <circle r="11" fill="#ef4444"/>
+                  <text y="4" fill="#fff" font-size="12" font-weight="800" text-anchor="middle">!</text>
+                </g>
               </svg>
               <div style="font-size:14px; font-weight:700; color:var(--green);" id="gaugeBoilerText">Santé : 81%</div>
+              <div class="gauge-sub-hint" id="gaugeBoilerHint">Cliquer pour afficher la tendance</div>
             </div>
           </div>
         </div>
@@ -2243,6 +2278,23 @@
   let energyTelemetryTimer = null;
   let telemetryTick = 0;
 
+  // État prédictif en direct du Mode 03 (Ventilateur CTA-01 & Chaudière 02)
+  let selectedM3Equip = 'cta';
+  let m3HealthCta = 74;
+  let m3HealthBoiler = 81;
+  const M3_X_COORDS = [45, 82, 118, 152, 186, 220, 256, 292, 328, 364, 400, 436, 475];
+  let m3SeriesData = {
+    cta: {
+      vib: [108, 52, 118, 126, 75, 124, 28, 118, 144, 84, 126, 138, 34],
+      temp: [126, 130, 144, 128, 132, 136, 112, 128, 138, 62, 124, 132, 92]
+    },
+    boiler: {
+      vib: [138, 134, 140, 132, 136, 130, 128, 134, 131, 129, 133, 130, 126],
+      temp: [94, 88, 84, 79, 72, 68, 62, 58, 54, 49, 46, 43, 39]
+    }
+  };
+  let m3TimeLabels = ['08:00', '09:00', '10:00', '10:30', '11:00', '11:30'];
+
   // =========================================================
   // INITIALISATION & NAVIGATION
   // =========================================================
@@ -2284,6 +2336,7 @@
     renderTechOptions();
     updateScenarioBanner();
     updateKPIs();
+    updateM3PredictiveLive(false);
     startEnergyTelemetry();
   }
 
@@ -2330,88 +2383,261 @@
   function startEnergyTelemetry() {
     if (energyTelemetryTimer) clearInterval(energyTelemetryTimer);
     updateEnergyLiveValues();
-    energyTelemetryTimer = setInterval(updateEnergyLiveValues, 2500);
+    energyTelemetryTimer = setInterval(() => {
+      updateEnergyLiveValues();
+      updateM3PredictiveLive(true);
+    }, 2500);
   }
 
   function updateEnergyLiveValues() {
     telemetryTick++;
     const resolvedCount = alarms.filter(a => Boolean(a.assignedTo)).length;
-    const isBoilerResolved = alarms.some(a => a.id === 'AL-02' && Boolean(a.assignedTo));
-    const isCtaResolved = alarms.some(a => a.id === 'AL-01' && Boolean(a.assignedTo));
+    const wave = Math.sin(telemetryTick * 0.7);
+    const wave2 = Math.cos(telemetryTick * 0.5);
 
-    // Légère oscillation réaliste autour des valeurs nominales + gains liés aux résolutions
-    const wave = Math.sin(telemetryTick * 0.9);
-    const wave2 = Math.cos(telemetryTick * 0.65);
+    // Puissance instantanée & badge télémetrie (Mode 02)
+    const liveKw = Math.round(328 - resolvedCount * 9 + wave * 4);
+    const badgeText = document.getElementById('m2TelemetryText');
+    if (badgeText) badgeText.textContent = `TÉLÉMÉTRIE LIVE • ${liveKw} kW`;
 
-    const elec = Math.round(1042 - (isCtaResolved ? 26 : 0) + wave * 3);
-    const gaz = Math.round(572 - (isBoilerResolved ? 34 : 0) + wave2 * 3);
-    const urbain = Math.round(228 - resolvedCount * 2 + wave * 1.5);
-    const totalMwh = elec + gaz + urbain;
-
-    const chauffage = Math.round(gaz * 0.86 + elec * 0.21);
-    const cvc = Math.round(elec * 0.42 + urbain * 0.48);
-    const ecs = Math.round(gaz * 0.14 + elec * 0.11 + urbain * 0.30);
-    const ecl = Math.max(240, totalMwh - chauffage - cvc - ecs);
-
-    const instantKw = Math.round(328 - resolvedCount * 11 + wave * 5);
-    const djuVar = (-23.0 + resolvedCount * 0.8 + wave2 * 0.2).toFixed(1);
-    const intensity = (totalMwh / 12.96).toFixed(1);
-    const decretGap = (-6.4 + resolvedCount * 1.4 + wave * 0.15).toFixed(1);
-
-    // Mise à jour des 4 KPI du Mode 02
+    // KPI supérieurs Mode 02
+    const totalConso = (1842.4 - resolvedCount * 14.2 + wave * 1.8).toFixed(1).replace('.', ',');
+    const [intPart, decPart] = totalConso.split(',');
+    const formattedTotal = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ',' + decPart;
     const totalEl = document.getElementById('m2TotalConso');
-    if (!totalEl) return;
+    if (totalEl) totalEl.textContent = `${formattedTotal} MWh`;
 
-    totalEl.textContent = `${totalMwh.toLocaleString('fr-FR')} MWh`;
-    document.getElementById('m2DjuVal').textContent = `${djuVar.replace('.', ',')} % DJU`;
-    document.getElementById('m2IntensityVal').textContent = `${intensity.replace('.', ',')} kWh/m²·an`;
+    const djuVal = (-23.0 + wave2 * 0.3).toFixed(1).replace('.', ',');
+    const djuEl = document.getElementById('m2DjuVal');
+    if (djuEl) djuEl.textContent = `${djuVal} % DJU`;
 
+    const intensityVal = (142.1 - resolvedCount * 1.1 + wave * 0.2).toFixed(1).replace('.', ',');
+    const intEl = document.getElementById('m2IntensityVal');
+    if (intEl) intEl.textContent = `${intensityVal} kWh/m²·an`;
+
+    const decretEcart = (-6.4 + resolvedCount * 1.1 + wave2 * 0.1).toFixed(1).replace('.', ',');
     const decretEl = document.getElementById('decretEcart');
-    const numericGap = parseFloat(decretGap);
-    decretEl.textContent = `ÉCART ${numericGap >= 0 ? '+' : ''}${decretGap.replace('.', ',')} %`;
-    decretEl.className = numericGap >= -1.5 ? 'kpi-value green' : (numericGap >= -4.0 ? 'kpi-value amber' : 'kpi-value red');
-
-    // Badge télémétrie en direct
-    document.getElementById('m2TelemetryText').textContent = `TÉLÉMÉTRIE LIVE • ${instantKw} kW`;
-    document.getElementById('m2FluxStatus').textContent = resolvedCount > 0
-      ? `Optimisation active (-${resolvedCount * 11} kW)`
-      : 'Flux temps réel actifs';
-
-    // Mise à jour des valeurs sur les nœuds du Sankey
-    document.getElementById('sankeyElecVal').textContent = `${elec.toLocaleString('fr-FR')} MWh`;
-    document.getElementById('sankeyGazVal').textContent = `${gaz.toLocaleString('fr-FR')} MWh`;
-    document.getElementById('sankeyUrbainVal').textContent = `${urbain} MWh`;
-
-    document.getElementById('sankeyChauffageVal').textContent = `${chauffage} MWh`;
-    document.getElementById('sankeyCvcVal').textContent = `${cvc} MWh`;
-    document.getElementById('sankeyEcsVal').textContent = `${ecs} MWh`;
-    document.getElementById('sankeyEclVal').textContent = `${ecl} MWh`;
-
-    // Animation du mois en cours (Déc*) sur l'histogramme mensuel
-    const decTopY = Math.round(20 + resolvedCount * 3 - wave * 2);
-    const decTopH = Math.max(24, 56 - decTopY);
-    const barTop = document.getElementById('m2LiveBarTop');
-    const dotMonth = document.getElementById('m2LiveMonthDot');
-    const polyMonth = document.getElementById('m2MonthlyLine');
-    if (barTop && dotMonth && polyMonth) {
-      barTop.setAttribute('y', decTopY);
-      barTop.setAttribute('height', decTopH);
-      dotMonth.setAttribute('cy', decTopY);
-      polyMonth.setAttribute('points', `12,25 48,18 84,32 120,38 156,48 192,52 228,50 264,44 300,38 336,30 372,24 408,${decTopY}`);
+    if (decretEl) {
+      decretEl.textContent = `ÉCART ${decretEcart} %`;
+      decretEl.className = parseFloat(decretEcart.replace(',', '.')) >= -3.0 ? 'kpi-value amber' : 'kpi-value red';
     }
 
-    // Animation et ajustement du point actuel (2026) sur la trajectoire Décret Tertiaire
-    const y2026 = Math.round(92 + resolvedCount * 3 - wave * 1.5);
+    // Valeurs Sankey sources & usages
+    const elecMwh = Math.round(1042 - resolvedCount * 7 + wave * 3);
+    const gazMwh = Math.round(572 - resolvedCount * 5 + wave2 * 2);
+    const urbainMwh = Math.round(228 - resolvedCount * 2 - wave * 1);
+
+    const elElec = document.getElementById('sankeyElecVal');
+    const elGaz = document.getElementById('sankeyGazVal');
+    const elUrb = document.getElementById('sankeyUrbainVal');
+    if (elElec) elElec.textContent = `${elecMwh.toLocaleString('fr-FR')} MWh`;
+    if (elGaz) elGaz.textContent = `${gazMwh} MWh`;
+    if (elUrb) elUrb.textContent = `${urbainMwh} MWh`;
+
+    const chaufMwh = Math.round(712 - resolvedCount * 6 + wave2 * 2);
+    const cvcMwh = Math.round(548 - resolvedCount * 5 + wave * 3);
+    const ecsMwh = Math.round(264 - resolvedCount * 1 - wave2 * 1);
+    const eclMwh = Math.round(318 - resolvedCount * 2 + wave * 1);
+
+    const elChauf = document.getElementById('sankeyChauffageVal');
+    const elCvc = document.getElementById('sankeyCvcVal');
+    const elEcs = document.getElementById('sankeyEcsVal');
+    const elEcl = document.getElementById('sankeyEclVal');
+    if (elChauf) elChauf.textContent = `${chaufMwh} MWh`;
+    if (elCvc) elCvc.textContent = `${cvcMwh} MWh`;
+    if (elEcs) elEcs.textContent = `${ecsMwh} MWh`;
+    if (elEcl) elEcl.textContent = `${eclMwh} MWh`;
+
+    // Légère variation du mois en cours (Déc*) sur l'histogramme mensuel
+    const decY = Math.round(20 + resolvedCount * 2 - wave * 2);
+    const decBarTop = document.getElementById('m2LiveBarTop');
+    const decBarMid = document.getElementById('m2LiveBarMid');
+    const decDot = document.getElementById('m2LiveMonthDot');
+    const monthlyLine = document.getElementById('m2MonthlyLine');
+    if (decBarTop && decBarMid && decDot && monthlyLine) {
+      const midY = 56;
+      decBarTop.setAttribute('y', decY);
+      decBarTop.setAttribute('height', Math.max(12, midY - decY));
+      decDot.setAttribute('cy', decY);
+      monthlyLine.setAttribute('points', `12,25 48,18 84,32 120,38 156,48 192,52 228,50 264,44 300,38 336,30 372,24 408,${decY}`);
+    }
+
+    // Point 2026 sur la trajectoire Décret Tertiaire
+    const y2026 = Math.round(92 + resolvedCount * 6 - wave * 2);
     const dot2026 = document.getElementById('m2CurrentYearDot');
     const halo2026 = document.getElementById('m2CurrentYearHalo');
-    const polyDecret = document.getElementById('m2DecretPolyline');
-    if (dot2026 && halo2026 && polyDecret) {
+    const decretPoly = document.getElementById('m2DecretPolyline');
+    if (dot2026 && halo2026 && decretPoly) {
       dot2026.setAttribute('cy', y2026);
       halo2026.setAttribute('cy', y2026);
-      const dotColor = numericGap >= -1.5 ? '#7ce352' : (numericGap >= -4.0 ? '#f59e0b' : '#ef4444');
-      dot2026.setAttribute('fill', dotColor);
-      halo2026.setAttribute('fill', numericGap >= -1.5 ? 'rgba(124,227,82,0.4)' : 'rgba(239,68,68,0.45)');
-      polyDecret.setAttribute('points', `68,58 116,74 164,66 212,76 260,${y2026} 308,85 356,105 404,118`);
+      decretPoly.setAttribute('points', `68,58 116,74 164,66 212,76 260,${y2026} 308,85 356,105 404,118`);
+    }
+  }
+
+  function selectPredictiveEquip(equipKey) {
+    selectedM3Equip = equipKey;
+    const ctaCard = document.getElementById('gaugeCardCta');
+    const boilerCard = document.getElementById('gaugeCardBoiler');
+    if (ctaCard) ctaCard.classList.toggle('selected-equip', equipKey === 'cta');
+    if (boilerCard) boilerCard.classList.toggle('selected-equip', equipKey === 'boiler');
+
+    const ctaHint = document.getElementById('gaugeCtaHint');
+    const boilerHint = document.getElementById('gaugeBoilerHint');
+    if (ctaHint) ctaHint.textContent = equipKey === 'cta' ? 'Courbe active • Cliquer pour inspecter' : 'Cliquer pour afficher la tendance';
+    if (boilerHint) boilerHint.textContent = equipKey === 'boiler' ? 'Courbe active • Cliquer pour inspecter' : 'Cliquer pour afficher la tendance';
+
+    updateM3PredictiveLive(false);
+  }
+
+  function updateGaugeVisual(prefix, healthPct, isResolved) {
+    const clamped = Math.max(40, Math.min(99, healthPct));
+    const ratio = (clamped - 40) / 60; // 40% -> 0, 100% -> 1
+    const angle = Math.PI * (1 - ratio); // PI (gauche) -> 0 (droite)
+    const cx = 90;
+    const cy = 90;
+    const rArc = 65;
+    const rNeedle = 54;
+
+    const arcX = (cx + rArc * Math.cos(angle)).toFixed(1);
+    const arcY = (cy - rArc * Math.sin(angle)).toFixed(1);
+    const needleX = (cx + rNeedle * Math.cos(angle)).toFixed(1);
+    const needleY = (cy - rNeedle * Math.sin(angle)).toFixed(1);
+
+    const arcEl = document.getElementById(`gauge${prefix}Arc`);
+    const needleEl = document.getElementById(`gauge${prefix}Needle`);
+    const textEl = document.getElementById(`gauge${prefix}Text`);
+    const alertIcon = document.getElementById(`gauge${prefix}AlertIcon`);
+
+    const color = isResolved || clamped >= 90 ? '#7ce352' : (clamped >= 75 ? '#f59e0b' : '#ef4444');
+    if (arcEl) {
+      arcEl.setAttribute('d', `M 25 90 A 65 65 0 0 1 ${arcX} ${arcY}`);
+      arcEl.setAttribute('stroke', color);
+    }
+    if (needleEl) {
+      needleEl.setAttribute('x2', needleX);
+      needleEl.setAttribute('y2', needleY);
+    }
+    if (textEl) {
+      textEl.style.color = color;
+      textEl.textContent = isResolved
+        ? `Santé : ${clamped}% (Stabilisée)`
+        : `Santé : ${clamped}%`;
+    }
+    if (alertIcon) {
+      alertIcon.style.display = isResolved ? 'none' : 'block';
+    }
+  }
+
+  function formatStepClock(baseHour, baseMin, offsetMinutes) {
+    const totalMin = baseHour * 60 + baseMin + offsetMinutes;
+    const hh = String(Math.floor(totalMin / 60) % 24).padStart(2, '0');
+    const mm = String(totalMin % 60).padStart(2, '0');
+    return `${hh}:${mm}`;
+  }
+
+  function updateM3PredictiveLive(advanceSeries) {
+    const isCtaResolved = alarms.some(a => a.id === 'AL-01' && Boolean(a.assignedTo));
+    const isBoilerResolved = alarms.some(a => a.id === 'AL-02' && Boolean(a.assignedTo));
+
+    // Progression ou légère oscillation des pourcentages de santé
+    if (isCtaResolved) {
+      m3HealthCta = Math.min(97, m3HealthCta + (advanceSeries ? 5 : 4));
+    } else if (advanceSeries) {
+      m3HealthCta = telemetryTick % 2 === 0 ? 73 : 74;
+    }
+
+    if (isBoilerResolved) {
+      m3HealthBoiler = Math.min(96, m3HealthBoiler + (advanceSeries ? 4 : 3));
+    } else if (advanceSeries) {
+      m3HealthBoiler = telemetryTick % 2 === 0 ? 80 : 81;
+    }
+
+    updateGaugeVisual('Cta', m3HealthCta, isCtaResolved);
+    updateGaugeVisual('Boiler', m3HealthBoiler, isBoilerResolved);
+
+    // Avancement des séries temporelles toutes les 2,5 s
+    if (advanceSeries) {
+      // Ventilateur CTA-01 : vibration élevée près/au-dessus du seuil (y=98 -> y plus petit = valeur haute) tant que non résolu
+      const ctaVibNext = isCtaResolved
+        ? Math.round(126 + Math.sin(telemetryTick * 0.8) * 10)
+        : Math.round(52 + Math.sin(telemetryTick * 1.3) * 26);
+      const ctaTempNext = isCtaResolved
+        ? Math.round(132 + Math.cos(telemetryTick * 0.7) * 7)
+        : Math.round(86 + Math.cos(telemetryTick * 1.1) * 18);
+
+      m3SeriesData.cta.vib.shift();
+      m3SeriesData.cta.vib.push(Math.max(24, Math.min(156, ctaVibNext)));
+      m3SeriesData.cta.temp.shift();
+      m3SeriesData.cta.temp.push(Math.max(28, Math.min(158, ctaTempNext)));
+
+      // Chaudière 02 : température / dérive thermique élevée tant que non résolue, puis retour sous le seuil
+      const boilerVibNext = Math.round(132 + Math.sin(telemetryTick * 0.6) * 6);
+      const boilerTempNext = isBoilerResolved
+        ? Math.round(122 + Math.cos(telemetryTick * 0.75) * 9)
+        : Math.round(44 + Math.sin(telemetryTick * 1.2) * 14);
+
+      m3SeriesData.boiler.vib.shift();
+      m3SeriesData.boiler.vib.push(Math.max(24, Math.min(156, boilerVibNext)));
+      m3SeriesData.boiler.temp.shift();
+      m3SeriesData.boiler.temp.push(Math.max(26, Math.min(158, boilerTempNext)));
+
+      // Mise à jour de l'axe X horaire défilant
+      const axisEl = document.getElementById('m3TimeAxis');
+      if (axisEl) {
+        const xPositions = [55, 135, 215, 295, 375, 465];
+        const stepOffsets = [-150, -100, -60, -30, -10, 0];
+        const labelsHtml = stepOffsets.map((off, idx) => {
+          const lbl = formatStepClock(11, 30, telemetryTick * 2 + off);
+          const isLast = idx === stepOffsets.length - 1;
+          return `<text x="${xPositions[idx]}" y="182"${isLast ? ' fill="#7ce352" font-weight="700"' : ''}>${lbl}</text>`;
+        }).join('');
+        axisEl.innerHTML = labelsHtml;
+      }
+    }
+
+    // Mise à jour du graphique SVG selon l'équipement sélectionné
+    const activeData = m3SeriesData[selectedM3Equip];
+    const isSelectedResolved = selectedM3Equip === 'cta' ? isCtaResolved : isBoilerResolved;
+
+    const titleEl = document.getElementById('m3ChartTitle');
+    const tagEl = document.getElementById('m3LiveEquipTag');
+    if (titleEl) {
+      titleEl.textContent = selectedM3Equip === 'cta'
+        ? 'Vibration / Température • Tendance Prédictive (Ventilateur CTA-01)'
+        : 'Vibration / Température • Tendance Prédictive (Chaudière 02)';
+    }
+    if (tagEl) {
+      tagEl.textContent = selectedM3Equip === 'cta' ? 'LIVE • CTA-01' : 'LIVE • CHAUDIÈRE 02';
+    }
+
+    const vibLine = document.getElementById('vibLine');
+    const tempLine = document.getElementById('tempLine');
+    if (vibLine && tempLine && activeData) {
+      vibLine.setAttribute('points', activeData.vib.map((y, i) => `${M3_X_COORDS[i]},${y}`).join(' '));
+      tempLine.setAttribute('points', activeData.temp.map((y, i) => `${M3_X_COORDS[i]},${y}`).join(' '));
+
+      const lastVibY = activeData.vib[activeData.vib.length - 1];
+      const lastTempY = activeData.temp[activeData.temp.length - 1];
+
+      const vibDot = document.getElementById('vibLiveDot');
+      const vibHalo = document.getElementById('vibLiveHalo');
+      const tempDot = document.getElementById('tempLiveDot');
+      const tempHalo = document.getElementById('tempLiveHalo');
+
+      if (vibDot && vibHalo) {
+        vibDot.setAttribute('cy', lastVibY);
+        vibHalo.setAttribute('cy', lastVibY);
+        const vibAlert = !isSelectedResolved && lastVibY < 98;
+        vibDot.setAttribute('stroke', vibAlert ? '#ef4444' : '#7ce352');
+        vibHalo.setAttribute('fill', vibAlert ? 'rgba(239,68,68,0.48)' : 'rgba(124,227,82,0.35)');
+      }
+      if (tempDot && tempHalo) {
+        tempDot.setAttribute('cy', lastTempY);
+        tempHalo.setAttribute('cy', lastTempY);
+        const tempAlert = !isSelectedResolved && lastTempY < 98;
+        tempDot.setAttribute('fill', tempAlert ? '#f59e0b' : '#7ce352');
+        tempHalo.setAttribute('fill', tempAlert ? 'rgba(245,158,11,0.45)' : 'rgba(124,227,82,0.35)');
+      }
     }
   }
 
@@ -2632,6 +2858,7 @@
     renderAlarms();
     updateKPIs();
     updateEnergyLiveValues();
+    updateM3PredictiveLive(false);
     updateScenarioBanner();
     closeAssignModal();
 
@@ -2645,8 +2872,7 @@
   function applyVisualEffects(alarmId) {
     if (alarmId === 'AL-01') {
       // Amélioration santé CTA-01 & confort Mode 04
-      document.getElementById('gaugeCtaText').textContent = 'Santé : 94% (Intervention en cours)';
-      document.getElementById('gaugeCtaAlertIcon').style.display = 'none';
+      m3HealthCta = 92;
       document.getElementById('ctaLoopBadge').textContent = 'Réarmement en cours';
       document.getElementById('ctaLoopBadge').style.color = 'var(--green)';
       document.getElementById('ctaSpeedVal').textContent = '72 % (Nominal)';
@@ -2678,7 +2904,7 @@
     }
 
     if (alarmId === 'AL-02') {
-      document.getElementById('gaugeBoilerText').textContent = 'Santé : 92% (Contrôle réseau)';
+      m3HealthBoiler = 91;
 
       // Mise à jour Mode 01 : Chaufferie Nord passe au vert (operational)
       document.getElementById('siteChaufferie').classList.remove('alert-highlight');
@@ -2855,9 +3081,20 @@
     document.getElementById('ecolePasteurLabel').setAttribute('fill', '#fde68a');
 
     // Réinitialiser Mode 03 & Mode 04
-    document.getElementById('gaugeCtaText').textContent = 'Santé : 74%';
-    document.getElementById('gaugeCtaAlertIcon').style.display = 'block';
-    document.getElementById('gaugeBoilerText').textContent = 'Santé : 81%';
+    m3HealthCta = 74;
+    m3HealthBoiler = 81;
+    selectedM3Equip = 'cta';
+    m3SeriesData = {
+      cta: {
+        vib: [108, 52, 118, 126, 75, 124, 28, 118, 144, 84, 126, 138, 34],
+        temp: [126, 130, 144, 128, 132, 136, 112, 128, 138, 62, 124, 132, 92]
+      },
+      boiler: {
+        vib: [138, 134, 140, 132, 136, 130, 128, 134, 131, 129, 133, 130, 126],
+        temp: [94, 88, 84, 79, 72, 68, 62, 58, 54, 49, 46, 43, 39]
+      }
+    };
+    selectPredictiveEquip('cta');
     document.getElementById('ctaLoopBadge').textContent = 'Défaut Variateur';
     document.getElementById('ctaLoopBadge').style.color = 'var(--red)';
     document.getElementById('ctaSpeedVal').textContent = '35 % (Dégradé)';
@@ -2872,6 +3109,7 @@
     renderAlarms();
     updateKPIs();
     updateEnergyLiveValues();
+    updateM3PredictiveLive(false);
     updateScenarioBanner();
     switchView('mode1');
     showToast('Simulateur réinitialisé', 'Les 3 alertes critiques et l\'avertissement sont de nouveau actifs.', false);
