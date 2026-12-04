@@ -2148,223 +2148,253 @@
   </div>
 
 <script>
-  // =========================================================================
-  // 0. GESTION DES 3 THÈMES VISUELS (PASTILLES RONDES)
-  // =========================================================================
-  function setTheme(themeName) {
-    if (!themeName || themeName === 'default') {
+  /* =========================================================
+     1. GESTION DES 3 THÈMES VISUELS
+     ========================================================= */
+  function setTheme(themeId) {
+    if (themeId === 'default') {
       document.body.removeAttribute('data-theme');
-      themeName = 'default';
     } else {
-      document.body.setAttribute('data-theme', themeName);
+      document.body.setAttribute('data-theme', themeId);
     }
-    document.querySelectorAll('.theme-dot').forEach(dot => {
-      dot.classList.toggle('active', dot.getAttribute('data-theme-btn') === themeName);
+
+    document.querySelectorAll('.theme-dot').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.themeBtn === themeId);
     });
+
     try {
-      localStorage.setItem('gtb_sim_theme', themeName);
+      localStorage.setItem('gtb_sim_theme', themeId);
     } catch (e) {}
   }
 
-  // =========================================================================
-  // 1. DONNÉES PÉDAGOGIQUES (5 TECHNICIENS, 4 ALARMES, SCÉNARIO GUIDÉ)
-  // =========================================================================
-  const technicians = [
-    {
-      id: 'sophie',
-      name: 'Sophie Laurent',
-      specialty: 'Automaticienne CVC & Variateurs',
-      skillTag: 'cvc_elec',
-      eta: 12,
-      load: 1,
-      maxLoad: 3,
-      available: true
-    },
-    {
-      id: 'marc',
-      name: 'Marc Delacroix',
-      specialty: 'Chauffagiste / Hydraulique & Gaz',
-      skillTag: 'chaufferie',
-      eta: 25,
-      load: 1,
-      maxLoad: 3,
-      available: true
-    },
-    {
-      id: 'karim',
-      name: 'Karim Benali',
-      specialty: 'Expert Réseaux GTB / BACnet / IP',
-      skillTag: 'gtb_net',
-      eta: 15,
-      load: 0,
-      maxLoad: 3,
-      available: true
-    },
-    {
-      id: 'nadia',
-      name: 'Nadia Moreau',
-      specialty: 'Technicienne Maintenance Aéraulique',
-      skillTag: 'aeraulique',
-      eta: 55,
-      load: 2,
-      maxLoad: 3,
-      available: true
-    },
-    {
-      id: 'thomas',
-      name: 'Thomas Bernard',
-      specialty: 'Électricien Courants Forts / TGBT',
-      skillTag: 'elec_bt',
-      eta: 75,
-      load: 3,
-      maxLoad: 3,
-      available: false
+  function initTheme() {
+    let saved = 'default';
+    try {
+      saved = localStorage.getItem('gtb_sim_theme') || 'default';
+    } catch (e) {}
+    if (!['default', 'blue-grad', 'noir-mauve'].includes(saved)) {
+      saved = 'default';
     }
-  ];
+    setTheme(saved);
+  }
 
+  /* =========================================================
+     2. DONNÉES PÉDAGOGIQUES (ALARMES, 5 TECHNICIENS, ÉTAPES)
+     ========================================================= */
   const firstLevelActions = [
     {
-      id: 'consignation_var',
+      id: 'consignation_elec',
       title: 'Consignation / Mise en sécurité équipement',
-      desc: 'Couper l’ordre de marche et relever le code défaut variateur avant intervention terrain.'
+      desc: 'Couper l’ordre de marche automatique et relever le code défaut variateur/automate.'
     },
     {
       id: 'controle_terrain',
       title: 'Vérification terrain & mesures élec./méca.',
-      desc: 'Contrôler les capteurs physiques, pressions ou pertes de charge ΔP sur site.'
+      desc: 'Contrôler pression manométrique, ΔP filtre ou intensité absorbée avant réarmement.'
     },
     {
-      id: 'telediag_gtb',
+      id: 'telediag_bus',
       title: 'Télédiagnostic GTB & lecture registres',
-      desc: 'Vérifier l’état de la passerelle BACnet/IP, le ping automate et les trames bus.'
+      desc: 'Tester le ping IP, l’état du routeur BACnet et l’alimentation 24V de l’automate.'
     },
     {
       id: 'acquittement_seul',
-      title: 'Acquittement simple à distance',
-      desc: 'Effacer l’alarme sur le superviseur sans consignation ni diagnostic préalable.'
+      title: 'Acquittement simple sans vérification',
+      desc: 'Effacer le voyant d’alarme au poste opérateur sans analyser la cause.'
     }
   ];
 
   const initialAlarms = [
     {
       id: 'AL-01',
+      site: 'Mairie Centrale',
+      equip: 'CTA-01 Mairie Centrale',
       severity: 'crit',
       sevLabel: 'CRITIQUE',
-      equip: 'CTA-01 Mairie Centrale',
-      desc: 'Défaut variateur de fréquence — Surchauffe moteur & débit réduit à 35 %',
-      time: 'Il y a 4 min',
-      idealTech: 'sophie',
-      idealDiag: 'consignation_var',
-      idealTask: 'diag_variateur',
-      idealPriority: 'P1',
-      hint: 'Panne critique CVC/Variateur à la Mairie Centrale : consignez le variateur et affectez Sophie Laurent (Automaticienne CVC, ETA 12 min) en P1.'
+      desc: 'Défaut variateur de fréquence ATV630 — Surcharge moteur & chute débit soufflage R+2 (35 %).',
+      time: 'Il y a 6 min',
+      expectedDiag: 'consignation_elec',
+      expectedTech: 'T-01',
+      expectedTask: 'diag_variateur',
+      expectedPriority: 'P1',
+      assignedTech: null,
+      status: 'active',
+      pointsEarned: 0
     },
     {
       id: 'AL-02',
+      site: 'Chaufferie Nord',
+      equip: 'Chaudière Gaz 02 (Chaufferie Nord)',
       severity: 'crit',
       sevLabel: 'CRITIQUE',
-      equip: 'Chaudière Gaz 02 (Chaufferie Nord)',
-      desc: 'Chute de pression réseau primaire (0,9 bar) — Risque mise en sécurité brûleur',
-      time: 'Il y a 11 min',
-      idealTech: 'marc',
-      idealDiag: 'controle_terrain',
-      idealTask: 'hydraulique_gaz',
-      idealPriority: 'P1',
-      hint: 'Anomalie hydraulique & gaz en chaufferie : Marc Delacroix (Chauffagiste, ETA 25 min) est le spécialiste habilité pour intervenir en P1.'
+      desc: 'Pression circuit primaire basse (0,9 bar < seuil 1,2 bar) — Risque mise en sécurité brûleur.',
+      time: 'Il y a 14 min',
+      expectedDiag: 'controle_terrain',
+      expectedTech: 'T-02',
+      expectedTask: 'hydraulique_gaz',
+      expectedPriority: 'P1',
+      assignedTech: null,
+      status: 'active',
+      pointsEarned: 0
     },
     {
       id: 'AL-03',
+      site: 'École Pasteur',
+      equip: 'Filtre CTA-04 (École Pasteur)',
       severity: 'warn',
       sevLabel: 'AVERTISSEMENT',
-      equip: 'Filtre CTA-04 (École Pasteur)',
-      desc: 'Encrassement filtre F7 à 88 % (ΔP = 245 Pa) — Dérive consommation ventilateur',
+      desc: 'Encrassement filtre F7 à 88 % (ΔP = 245 Pa) — Dérive progressive de consommation ventilateur.',
       time: 'Il y a 38 min',
-      idealTech: 'nadia',
-      idealDiag: 'controle_terrain',
-      idealTask: 'filtre_cta',
-      idealPriority: 'P2',
-      hint: 'Maintenance aéraulique préventive (ΔP filtre élevé) : Nadia Moreau (Maintenance Aéraulique) peut traiter cette tâche en P2 ou P3.'
+      expectedDiag: 'controle_terrain',
+      expectedTech: 'T-03',
+      expectedTask: 'filtre_cta',
+      expectedPriority: 'P3',
+      assignedTech: null,
+      status: 'active',
+      pointsEarned: 0
     },
     {
       id: 'AL-04',
+      site: 'Pôle Technique',
+      equip: 'Pôle Technique (Mode 01)',
       severity: 'crit',
       sevLabel: 'CRITIQUE',
-      equip: 'Pôle Technique (Mode 01)',
-      desc: 'Perte de communication bus BACnet/IP — Automate local hors ligne',
+      desc: 'Perte communication bus BACnet/IP sur automate régulation CVC — 38 points hors ligne.',
       time: 'Il y a 19 min',
-      idealTech: 'karim',
-      idealDiag: 'telediag_gtb',
-      idealTask: 'bus_bacnet',
-      idealPriority: 'P1',
-      hint: 'Défaut de communication réseau BACnet/IP : effectuez un télédiagnostic GTB et envoyez Karim Benali (Expert Réseaux GTB, charge 0/3) en P1.'
+      expectedDiag: 'telediag_bus',
+      expectedTech: 'T-04',
+      expectedTask: 'bus_bacnet',
+      expectedPriority: 'P1',
+      assignedTech: null,
+      status: 'active',
+      pointsEarned: 0
+    }
+  ];
+
+  const initialTechnicians = [
+    {
+      id: 'T-01',
+      name: 'Sophie Laurent',
+      role: 'Automaticienne & Variateurs CVC',
+      skills: 'Variateurs de fréquence, CTA, régulation PID',
+      eta: '12 min',
+      load: 1,
+      maxLoad: 3,
+      available: true
+    },
+    {
+      id: 'T-02',
+      name: 'Marc Delacroix',
+      role: 'Technicien Chauffagiste & Gaz (P2/P3)',
+      skills: 'Chaudières gaz, hydraulique primaire, soupapes & expansion',
+      eta: '25 min',
+      load: 1,
+      maxLoad: 3,
+      available: true
+    },
+    {
+      id: 'T-03',
+      name: 'Nadia Moreau',
+      role: 'Technicienne Maintenance Préventive CVC',
+      skills: 'Filtration CTA, courroies, équilibrage aéraulique',
+      eta: '55 min',
+      load: 2,
+      maxLoad: 3,
+      available: true
+    },
+    {
+      id: 'T-04',
+      name: 'Karim Benali',
+      role: 'Ingénieur Réseaux GTB / BACnet & IP',
+      skills: 'Automates DDC, bus BACnet/IP, Modbus, passerelles',
+      eta: '15 min',
+      load: 0,
+      maxLoad: 3,
+      available: true
+    },
+    {
+      id: 'T-05',
+      name: 'Julien Mercier',
+      role: 'Technicien Polyvalent Astreinte',
+      skills: 'Rondes générales, réarmements simples (en intervention)',
+      eta: '95 min',
+      load: 3,
+      maxLoad: 3,
+      available: false
     }
   ];
 
   const scenarioSteps = [
     {
       alarmId: 'AL-01',
-      title: 'Étape 1 : Urgence CVC — Défaut variateur CTA-01 (Mairie Centrale)',
-      instruction: 'La ventilation R+2 est en mode dégradé (CO₂ en hausse). Cliquez sur l’alarme CTA-01 Mairie Centrale et dispatchez le bon technicien.'
+      title: 'Étape 1 : Défaut critique Variateur CTA-01 (Mairie Centrale)',
+      instruction: 'La CTA-01 est en régime dégradé (35 %) et le CO₂ grimpe en Salle R+2. Cliquez sur l’alarme CTA-01 pour consigner et dispatcher un spécialiste.',
+      hint: 'Sélectionnez "Consignation / Mise en sécurité", affectez Sophie Laurent (Automaticienne & Variateurs, ETA 12 min) en priorité P1.'
     },
     {
       alarmId: 'AL-02',
-      title: 'Étape 2 : Sécurité Chaufferie — Chute de pression Chaudière Gaz 02',
-      instruction: 'La pression primaire descend sous 1,0 bar à la Chaufferie Nord. Ouvrez l’alerte Chaudière Gaz 02 et affectez le chauffagiste d’astreinte.'
+      title: 'Étape 2 : Chute de pression Chaudière Gaz 02 (Chaufferie Nord)',
+      instruction: 'La pression primaire est à 0,9 bar. Assignez le chauffagiste qualifié pour éviter la coupure de chauffage du secteur Nord.',
+      hint: 'Validez "Vérification terrain & mesures", puis affectez Marc Delacroix (Technicien Chauffagiste & Gaz) en priorité P1.'
     },
     {
       alarmId: 'AL-04',
-      title: 'Étape 3 : Supervision Réseau — Perte bus BACnet/IP (Pôle Technique)',
-      instruction: 'L’automate du Pôle Technique ne répond plus sur le réseau IP. Lancez un télédiagnostic et mandatez l’expert GTB.'
+      title: 'Étape 3 : Perte communication BACnet/IP (Pôle Technique)',
+      instruction: 'L’automate du Pôle Technique ne répond plus sur le réseau GTB (visible en rouge sur Mode 01). Diagnostiquez le bus IP.',
+      hint: 'Choisissez "Télédiagnostic GTB & lecture registres", affectez Karim Benali (Réseaux GTB / BACnet) en priorité P1.'
     },
     {
       alarmId: 'AL-03',
-      title: 'Étape 4 : Maintenance Prédictive — Encrassement Filtre CTA-04 (École Pasteur)',
-      instruction: 'La perte de charge ΔP du filtre F7 atteint 88 %. Planifiez le remplacement du média filtrant avec le profil aéraulique adapté.'
+      title: 'Étape 4 : Maintenance préventive Filtre CTA-04 (École Pasteur)',
+      instruction: 'Encrassement filtre F7 à 88 %. Planifiez le remplacement sans mobiliser l’astreinte urgente.',
+      hint: 'Affectez Nadia Moreau (Maintenance Préventive CVC) sur la tâche "Remplacement média filtrant" en priorité P3.'
     }
   ];
 
-  // État courant de la simulation
   let alarms = JSON.parse(JSON.stringify(initialAlarms));
+  let technicians = JSON.parse(JSON.stringify(initialTechnicians));
   let decisionLogs = [];
-  let score = 0;
-  let activeModalAlarmId = null;
+  let currentModalAlarmId = null;
   let selectedDiagId = null;
   let selectedTechId = null;
   let selectedPredictiveEquip = 'cta';
+  let liveTickCount = 0;
+  let liveTimer = null;
 
-  // Séries temporelles pour le graphique prédictif du Mode 03
-  let m3TimeLabels = ['08:00', '09:00', '10:00', '10:30', '11:00', '11:30'];
-  const m3SeriesData = {
+  /* Historique des courbes prédictives Mode 03 */
+  const predictiveHistory = {
     cta: {
       vib: [108, 52, 118, 126, 75, 124, 28, 118, 144, 84, 126, 138, 34],
       temp: [126, 130, 144, 128, 132, 136, 112, 128, 138, 62, 124, 132, 92],
-      thresholdY: 98,
-      label: 'CTA-01'
+      health: 74
     },
     boiler: {
-      vib: [132, 128, 134, 125, 130, 122, 128, 124, 120, 126, 118, 122, 116],
-      temp: [96, 88, 92, 82, 78, 74, 68, 64, 58, 52, 48, 44, 38],
-      thresholdY: 84,
-      label: 'Chaudière 02'
+      vib: [132, 128, 135, 124, 130, 118, 122, 115, 120, 112, 116, 110, 106],
+      temp: [96, 92, 88, 84, 86, 78, 74, 70, 66, 62, 58, 54, 48],
+      health: 81
     }
   };
 
-  // =========================================================================
-  // 2. NAVIGATION ENTRE LES 4 VUES GTB
-  // =========================================================================
+  /* =========================================================
+     3. NAVIGATION ENTRE LES 4 MODES
+     ========================================================= */
   function switchView(viewId) {
     document.querySelectorAll('.view-section').forEach(sec => sec.classList.remove('active'));
     const target = document.getElementById('view-' + viewId);
     if (target) target.classList.add('active');
 
     document.querySelectorAll('.mode-tab').forEach(tab => {
-      tab.classList.toggle('active', tab.getAttribute('data-view') === viewId);
+      tab.classList.toggle('active', tab.dataset.view === viewId);
     });
   }
 
-  // =========================================================================
-  // 3. RENDU DES ALARMES & MISE À JOUR DES INDICATEURS MULTI-MODES
-  // =========================================================================
+  function inspectSite(siteName) {
+    showToast('Supervision site : ' + siteName, 'Tous les automates BACnet/IP et boucles CVC sont nominaux (0 défaut actif).', false);
+  }
+
+  /* =========================================================
+     4. RENDU DES ALARMES (MODE 03) & SYNCHRONISATION VUES
+     ========================================================= */
   function renderAlarms() {
     const container = document.getElementById('alarmListContainer');
     if (!container) return;
@@ -2372,102 +2402,116 @@
 
     alarms.forEach(alarm => {
       const card = document.createElement('div');
-      const isAssigned = !!alarm.assignedTech;
-      card.className = `alarm-card ${isAssigned ? 'assigned' : alarm.severity}`;
+      const isResolved = alarm.status === 'resolved';
+      card.className = 'alarm-card ' + (isResolved ? 'assigned' : alarm.severity);
       card.onclick = () => openAssignModal(alarm.id);
 
-      const pillClass = isAssigned ? 'ok' : alarm.severity;
-      const pillText = isAssigned ? 'OT ENVOYÉ' : alarm.sevLabel;
-      const footerLeft = isAssigned
-        ? `<span style="color:var(--green); font-weight:700;">✓ Affecté à ${alarm.assignedTechName} (${alarm.assignedPriority})</span>`
-        : `<span style="color:var(--text-secondary);">⏱ Détectée ${alarm.time}</span>`;
+      const techObj = alarm.assignedTech ? technicians.find(t => t.id === alarm.assignedTech) : null;
+      const footerLeft = isResolved && techObj
+        ? `<span style="color:var(--green); font-weight:700;">✓ Assignée à ${techObj.name} (ETA ${techObj.eta})</span>`
+        : `<span style="color:var(--text-secondary);">⏱ ${alarm.time} • En attente d'ordre</span>`;
+
+      const footerRight = isResolved
+        ? `<span style="color:var(--green); font-weight:700;">+${alarm.pointsEarned} pts</span>`
+        : `<span style="color:#c4b5fd; font-weight:600;">Traiter l'alarme →</span>`;
 
       card.innerHTML = `
         <div class="alarm-top">
-          <span class="sev-pill ${pillClass}">${pillText}</span>
-          <span style="font-size:11px; color:var(--text-secondary); font-weight:700;">${alarm.id}</span>
+          <span class="sev-pill ${isResolved ? 'ok' : alarm.severity}">${isResolved ? 'ORDRE ENVOYÉ' : alarm.sevLabel}</span>
+          <span style="font-size:11.5px; color:var(--text-secondary); font-weight:600;">${alarm.site}</span>
         </div>
         <div class="alarm-equip">${alarm.equip}</div>
         <div class="alarm-desc">${alarm.desc}</div>
         <div class="alarm-footer">
           ${footerLeft}
-          <span style="color:var(--text-primary); font-weight:600;">${isAssigned ? 'Modifier →' : 'Traiter →'}</span>
+          ${footerRight}
         </div>
       `;
       container.appendChild(card);
     });
 
-    updateGlobalIndicators();
+    syncAllViewsWithAlarms();
   }
 
-  function updateGlobalIndicators() {
-    const unresolvedCrit = alarms.filter(a => !a.assignedTech && a.severity === 'crit').length;
-    const unresolvedWarn = alarms.filter(a => !a.assignedTech && a.severity === 'warn').length;
-    const unresolvedTotal = unresolvedCrit + unresolvedWarn;
-    const resolvedCount = alarms.filter(a => !!a.assignedTech).length;
+  function syncAllViewsWithAlarms() {
+    const activeCrits = alarms.filter(a => a.status !== 'resolved' && a.severity === 'crit').length;
+    const activeWarns = alarms.filter(a => a.status !== 'resolved' && a.severity === 'warn').length;
+    const totalActive = activeCrits + activeWarns;
+    const resolvedCount = alarms.length - totalActive;
 
-    // Mode 03 KPIs
+    // KPI Mode 03
     const kpiActive = document.getElementById('kpiActiveAlarms');
     if (kpiActive) {
-      if (unresolvedTotal > 0) {
-        kpiActive.textContent = `▲ ${unresolvedTotal} ALARME${unresolvedTotal > 1 ? 'S' : ''} ACTIVE${unresolvedTotal > 1 ? 'S' : ''}`;
-        kpiActive.className = 'kpi-value red';
-      } else {
-        kpiActive.textContent = '✓ 0 ALARME ACTIVE';
-        kpiActive.className = 'kpi-value green';
-      }
+      kpiActive.textContent = totalActive > 0
+        ? `▲ ${totalActive} ALARME${totalActive > 1 ? 'S' : ''} ACTIVE${totalActive > 1 ? 'S' : ''}`
+        : '✓ 0 ALARME ACTIVE';
+      kpiActive.className = 'kpi-value ' + (totalActive > 0 ? 'red' : 'green');
     }
 
-    const kpiPrevented = document.getElementById('kpiPrevented');
-    if (kpiPrevented) {
-      kpiPrevented.textContent = `${28 + resolvedCount} PANNES ÉVITÉES`;
-    }
+    const kpiPrev = document.getElementById('kpiPrevented');
+    if (kpiPrev) kpiPrev.textContent = `${28 + resolvedCount} PANNES ÉVITÉES`;
 
-    // Pastille clignotante onglet Mode 03
+    // Onglet Mode 03 voyant alerte
     const tab3 = document.querySelector('.mode-tab[data-view="mode3"]');
-    if (tab3) {
-      tab3.classList.toggle('has-alert', unresolvedTotal > 0);
-    }
+    if (tab3) tab3.classList.toggle('has-alert', totalActive > 0);
 
-    // Mode 01 compteurs & état des sites
-    const opCount = 41 + resolvedCount;
+    // Synchronisation Mode 01 (Sites & Carte)
+    const opSites = 45 - totalActive;
     const m1Op = document.getElementById('m1OpCount');
     const m1Warn = document.getElementById('m1WarnCount');
     const m1Alert = document.getElementById('m1AlertCount');
-    if (m1Op) m1Op.innerHTML = `<strong>${opCount}</strong> OPÉRATIONNELS`;
-    if (m1Warn) m1Warn.innerHTML = `▲ <strong>${unresolvedWarn}</strong> À SURVEILLER`;
-    if (m1Alert) m1Alert.innerHTML = `▲ <strong>${unresolvedCrit}</strong> ALERTE${unresolvedCrit > 1 ? 'S' : ''}`;
+    if (m1Op) m1Op.innerHTML = `<strong>${opSites}</strong> OPÉRATIONNELS`;
+    if (m1Warn) {
+      m1Warn.innerHTML = `▲ <strong>${activeWarns}</strong> À SURVEILLER`;
+      m1Warn.style.color = activeWarns > 0 ? 'var(--amber)' : 'var(--green)';
+    }
+    if (m1Alert) {
+      m1Alert.innerHTML = `▲ <strong>${activeCrits}</strong> ALERTE${activeCrits > 1 ? 'S' : ''}`;
+      m1Alert.style.color = activeCrits > 0 ? 'var(--red)' : 'var(--green)';
+    }
 
-    syncSiteVisual('AL-01', 'siteMairie', 'mairieBadge', 'mairieSub', 'mairieProto', 'mairieHalo', 'mairieCore', 'mairieLabel', 'CTA-01 en cours de rétablissement', 'OT EN COURS');
-    syncSiteVisual('AL-02', 'siteChaufferie', 'chaufferieBadge', 'chaufferieSub', 'chaufferieProto', 'chaufferieHalo', 'chaufferieCore', 'chaufferieLabel', 'Chauffagiste dépêché sur site', 'OT EN COURS');
-    syncSiteVisual('AL-04', 'sitePoleTech', 'poleTechBadge', 'poleTechSub', 'poleTechProto', 'poleTechHalo', 'poleTechCore', 'poleTechLabel', 'Télédiagnostic BACnet/IP lancé', 'OT EN COURS');
-    syncSiteVisual('AL-03', 'siteEcolePasteur', 'ecolePasteurBadge', 'ecolePasteurSub', 'ecolePasteurProto', 'ecolePasteurHalo', 'ecolePasteurCore', 'ecolePasteurLabel', 'Remplacement filtre F7 planifié', 'OT PLANIFIÉ');
+    // Mise à jour individuelle des 4 sites concernés sur la carte et la liste Mode 01
+    updateSiteVisual('AL-01', 'siteMairie', 'mairieBadge', 'mairieSub', 'mairieProto', 'mairieHalo', 'mairieCore', 'mairieLabel', 'CTA-01 OPÉRATIONNELLE');
+    updateSiteVisual('AL-02', 'siteChaufferie', 'chaufferieBadge', 'chaufferieSub', 'chaufferieProto', 'chaufferieHalo', 'chaufferieCore', 'chaufferieLabel', 'PRESSION 1,6 BAR');
+    updateSiteVisual('AL-04', 'sitePoleTech', 'poleTechBadge', 'poleTechSub', 'poleTechProto', 'poleTechHalo', 'poleTechCore', 'poleTechLabel', 'BACnet OK');
+    updateSiteVisual('AL-03', 'siteEcolePasteur', 'ecolePasteurBadge', 'ecolePasteurSub', 'ecolePasteurProto', 'ecolePasteurHalo', 'ecolePasteurCore', 'ecolePasteurLabel', 'ΔP FILTRE NOMINALE');
 
-    // Mode 04 impact résolution CTA-01
-    const al01 = alarms.find(a => a.id === 'AL-01');
-    if (al01 && al01.assignedTech) {
-      const z2Status = document.getElementById('z2Status');
-      const z2Co2 = document.getElementById('z2Co2');
-      const z2Co2Bar = document.getElementById('z2Co2Bar');
-      const ctaLoopBadge = document.getElementById('ctaLoopBadge');
-      const ctaSpeedVal = document.getElementById('ctaSpeedVal');
-      const kpiComfort = document.getElementById('kpiComfort');
-      const kpiCo2 = document.getElementById('kpiCo2');
+    // Synchronisation Mode 04 (CVC & Confort) si AL-01 résolue
+    const ctaResolved = alarms.find(a => a.id === 'AL-01')?.status === 'resolved';
+    const z2Status = document.getElementById('z2Status');
+    const z2Co2 = document.getElementById('z2Co2');
+    const z2Co2Bar = document.getElementById('z2Co2Bar');
+    const ctaLoopBadge = document.getElementById('ctaLoopBadge');
+    const ctaSpeedVal = document.getElementById('ctaSpeedVal');
+    const kpiComfort = document.getElementById('kpiComfort');
+    const kpiCo2 = document.getElementById('kpiCo2');
 
-      if (z2Status) { z2Status.textContent = 'Débit nominal rétabli'; z2Status.style.color = 'var(--green)'; }
-      if (z2Co2) z2Co2.textContent = '540 ppm';
-      if (z2Co2Bar) { z2Co2Bar.style.width = '54%'; z2Co2Bar.style.background = 'var(--green)'; }
-      if (ctaLoopBadge) { ctaLoopBadge.textContent = 'Intervention en cours'; ctaLoopBadge.style.color = 'var(--green)'; }
-      if (ctaSpeedVal) { ctaSpeedVal.textContent = '80 % (Nominal)'; ctaSpeedVal.style.color = 'var(--green)'; }
+    if (ctaResolved) {
+      if (z2Status) { z2Status.textContent = 'Conforme (Débit rétabli)'; z2Status.style.color = 'var(--green)'; }
+      if (z2Co2) z2Co2.textContent = '510 ppm';
+      if (z2Co2Bar) { z2Co2Bar.style.width = '51%'; z2Co2Bar.style.background = 'var(--green)'; }
+      if (ctaLoopBadge) { ctaLoopBadge.textContent = 'Régulation Nominale'; ctaLoopBadge.style.color = 'var(--green)'; }
+      if (ctaSpeedVal) { ctaSpeedVal.textContent = '82 % (Nominal)'; ctaSpeedVal.style.color = 'var(--green)'; }
       if (kpiComfort) kpiComfort.textContent = '96/100';
-      if (kpiCo2) { kpiCo2.textContent = '495 ppm'; kpiCo2.className = 'kpi-value green'; }
+      if (kpiCo2) { kpiCo2.textContent = '485 ppm'; kpiCo2.className = 'kpi-value green'; }
+    } else {
+      if (z2Status) { z2Status.textContent = 'Débit réduit (CTA-01)'; z2Status.style.color = 'var(--amber)'; }
+      if (z2Co2) z2Co2.textContent = '780 ppm';
+      if (z2Co2Bar) { z2Co2Bar.style.width = '78%'; z2Co2Bar.style.background = 'var(--amber)'; }
+      if (ctaLoopBadge) { ctaLoopBadge.textContent = 'Défaut Variateur'; ctaLoopBadge.style.color = 'var(--red)'; }
+      if (ctaSpeedVal) { ctaSpeedVal.textContent = '35 % (Dégradé)'; ctaSpeedVal.style.color = 'var(--amber)'; }
+      if (kpiComfort) kpiComfort.textContent = '92/100';
+      if (kpiCo2) { kpiCo2.textContent = '540 ppm'; kpiCo2.className = 'kpi-value amber'; }
     }
 
     updateScenarioBanner();
+    renderPredictiveGauges();
   }
 
-  function syncSiteVisual(alarmId, rowId, badgeId, subId, protoId, haloId, coreId, labelId, okSubText, okProtoText) {
+  function updateSiteVisual(alarmId, rowId, badgeId, subId, protoId, haloId, coreId, labelId, resolvedProtoText) {
     const alarm = alarms.find(a => a.id === alarmId);
+    if (!alarm) return;
+    const isResolved = alarm.status === 'resolved';
     const row = document.getElementById(rowId);
     const badge = document.getElementById(badgeId);
     const sub = document.getElementById(subId);
@@ -2476,136 +2520,311 @@
     const core = document.getElementById(coreId);
     const label = document.getElementById(labelId);
 
-    if (!alarm || !row) return;
-    if (alarm.assignedTech) {
-      row.classList.remove('alert-highlight', 'warn-highlight');
+    if (isResolved) {
+      if (row) row.className = 'site-row';
       if (badge) { badge.className = 'badge-status ok'; badge.textContent = 'operational'; }
-      if (sub) { sub.textContent = `${okSubText} (${alarm.assignedTechName})`; sub.style.color = '#bbf7d0'; }
-      if (proto) { proto.textContent = okProtoText; proto.style.color = 'var(--green)'; }
-      if (halo) { halo.classList.remove('map-red-halo'); halo.setAttribute('fill', 'rgba(124,227,82,0.3)'); halo.setAttribute('r', '11'); }
-      if (core) { core.classList.remove('map-red-core'); core.setAttribute('fill', '#7ce352'); core.setAttribute('r', '6'); }
-      if (label) { label.setAttribute('fill', '#bbf7d0'); }
-    }
-  }
-
-  function updateScenarioBanner() {
-    const nextStep = scenarioSteps.find(step => {
-      const al = alarms.find(a => a.id === step.alarmId);
-      return al && !al.assignedTech;
-    });
-
-    const stepCounter = document.getElementById('stepCounter');
-    const scenarioTitle = document.getElementById('scenarioTitle');
-    const scenarioInstruction = document.getElementById('scenarioInstruction');
-    const scoreDisplay = document.getElementById('scoreDisplay');
-
-    if (scoreDisplay) scoreDisplay.textContent = score;
-
-    if (nextStep) {
-      const idx = scenarioSteps.indexOf(nextStep) + 1;
-      if (stepCounter) stepCounter.textContent = `ÉTAPE ${idx} / ${scenarioSteps.length}`;
-      if (scenarioTitle) scenarioTitle.textContent = nextStep.title;
-      if (scenarioInstruction) scenarioInstruction.textContent = nextStep.instruction;
+      if (sub) { sub.textContent = 'Intervention planifiée • Supervisé GTB'; sub.style.color = '#bbf7d0'; }
+      if (proto) { proto.textContent = resolvedProtoText; proto.style.color = 'var(--green)'; }
+      if (halo) { halo.setAttribute('fill', 'rgba(124,227,82,0.28)'); halo.classList.remove('map-red-halo'); }
+      if (core) { core.setAttribute('fill', '#7ce352'); core.classList.remove('map-red-core'); }
+      if (label) label.setAttribute('fill', '#bbf7d0');
     } else {
-      if (stepCounter) stepCounter.textContent = 'SCÉNARIO TERMINÉ';
-      if (scenarioTitle) scenarioTitle.textContent = 'Toutes les alertes du scénario ont été traitées !';
-      if (scenarioInstruction) scenarioInstruction.textContent = `Score final : ${score} / 100 pts. Vous pouvez télécharger la fiche d'évaluation PDF ou réinitialiser la session.`;
+      const isCrit = alarm.severity === 'crit';
+      if (row) row.className = 'site-row ' + (isCrit ? 'alert-highlight' : 'warn-highlight');
+      if (badge) {
+        badge.className = 'badge-status ' + (isCrit ? 'crit' : 'warn');
+        badge.textContent = isCrit ? 'alerte' : 'surveiller';
+      }
+      if (halo) {
+        halo.setAttribute('fill', isCrit ? 'rgba(239,68,68,0.5)' : 'rgba(245,158,11,0.3)');
+        if (isCrit) halo.classList.add('map-red-halo');
+      }
+      if (core) {
+        core.setAttribute('fill', isCrit ? '#ef4444' : '#f59e0b');
+        if (isCrit) core.classList.add('map-red-core');
+      }
+      if (label) label.setAttribute('fill', isCrit ? '#fca5a5' : '#fde68a');
     }
   }
 
-  function showHint() {
-    const nextStep = scenarioSteps.find(step => {
-      const al = alarms.find(a => a.id === step.alarmId);
-      return al && !al.assignedTech;
-    });
-    if (!nextStep) {
-      showToast('Scénario complet', 'Toutes les interventions ont déjà été validées. Cliquez sur « Télécharger Bilan PDF ».');
-      return;
+  /* =========================================================
+     5. JAUGES AIGUILLES & TENDANCE PRÉDICTIVE (MODE 03)
+     ========================================================= */
+  function selectPredictiveEquip(equipKey) {
+    selectedPredictiveEquip = equipKey;
+    const cardCta = document.getElementById('gaugeCardCta');
+    const cardBoiler = document.getElementById('gaugeCardBoiler');
+    const hintCta = document.getElementById('gaugeCtaHint');
+    const hintBoiler = document.getElementById('gaugeBoilerHint');
+    const chartTitle = document.getElementById('m3ChartTitle');
+    const liveTag = document.getElementById('m3LiveEquipTag');
+
+    if (cardCta) cardCta.classList.toggle('selected-equip', equipKey === 'cta');
+    if (cardBoiler) cardBoiler.classList.toggle('selected-equip', equipKey === 'boiler');
+
+    if (equipKey === 'cta') {
+      if (hintCta) hintCta.textContent = 'Courbe active • Cliquer pour inspecter';
+      if (hintBoiler) hintBoiler.textContent = 'Cliquer pour afficher la tendance';
+      if (chartTitle) chartTitle.textContent = 'Vibration / Température • Tendance Prédictive (CTA-01)';
+      if (liveTag) liveTag.textContent = 'LIVE • CTA-01';
+    } else {
+      if (hintCta) hintCta.textContent = 'Cliquer pour afficher la tendance';
+      if (hintBoiler) hintBoiler.textContent = 'Courbe active • Cliquer pour inspecter';
+      if (chartTitle) chartTitle.textContent = 'Vibration / Température • Tendance Prédictive (Chaudière 02)';
+      if (liveTag) liveTag.textContent = 'LIVE • CHAUDIÈRE 02';
     }
-    const alarm = alarms.find(a => a.id === nextStep.alarmId);
-    showToast('Indice pédagogique', alarm ? alarm.hint : 'Analysez la criticité et la spécialité de chaque technicien.');
+
+    renderPredictiveChart();
   }
 
-  function inspectSite(siteName) {
-    showToast(`${siteName} — État nominal`, 'Aucune anomalie active sur ce site. Supervision BACnet/IP opérationnelle.');
+  function updateNeedleAndArc(arcId, needleId, pct) {
+    const clamped = Math.max(0, Math.min(100, pct));
+    // Angle : 0% = -180° (gauche: x=25, y=90), 100% = 0° (droite: x=155, y=90)
+    const rad = Math.PI * (1 - clamped / 100);
+    const cx = 90;
+    const cy = 90;
+    const arcR = 65;
+    const needleR = 54;
+
+    const endX = (cx + arcR * Math.cos(rad)).toFixed(1);
+    const endY = (cy - arcR * Math.sin(rad)).toFixed(1);
+    const needleX = (cx + needleR * Math.cos(rad)).toFixed(1);
+    const needleY = (cy - needleR * Math.sin(rad)).toFixed(1);
+
+    const arcEl = document.getElementById(arcId);
+    const needleEl = document.getElementById(needleId);
+
+    if (arcEl) {
+      arcEl.setAttribute('d', `M 25 90 A 65 65 0 0 1 ${endX} ${endY}`);
+      arcEl.setAttribute('stroke', clamped >= 85 ? '#7ce352' : (clamped >= 70 ? '#f59e0b' : '#ef4444'));
+    }
+    if (needleEl) {
+      needleEl.setAttribute('x2', needleX);
+      needleEl.setAttribute('y2', needleY);
+    }
   }
 
-  // =========================================================================
-  // 4. MODALE D'ATTRIBUTION & VALIDATION PÉDAGOGIQUE
-  // =========================================================================
+  function renderPredictiveGauges() {
+    const ctaResolved = alarms.find(a => a.id === 'AL-01')?.status === 'resolved';
+    const boilerResolved = alarms.find(a => a.id === 'AL-02')?.status === 'resolved';
+
+    const jitterCta = ctaResolved ? 0 : ((liveTickCount % 2 === 0) ? 0 : -1);
+    const jitterBoiler = boilerResolved ? 0 : ((liveTickCount % 2 === 0) ? 0 : -1);
+
+    const ctaHealth = ctaResolved ? 96 : (74 + jitterCta);
+    const boilerHealth = boilerResolved ? 97 : (81 + jitterBoiler);
+
+    updateNeedleAndArc('gaugeCtaArc', 'gaugeCtaNeedle', ctaHealth);
+    updateNeedleAndArc('gaugeBoilerArc', 'gaugeBoilerNeedle', boilerHealth);
+
+    const ctaText = document.getElementById('gaugeCtaText');
+    const boilerText = document.getElementById('gaugeBoilerText');
+    const ctaIcon = document.getElementById('gaugeCtaAlertIcon');
+    const boilerIcon = document.getElementById('gaugeBoilerAlertIcon');
+
+    if (ctaText) {
+      ctaText.textContent = `Santé : ${ctaHealth}%`;
+      ctaText.style.color = ctaResolved ? 'var(--green)' : 'var(--amber)';
+    }
+    if (boilerText) {
+      boilerText.textContent = `Santé : ${boilerHealth}%`;
+      boilerText.style.color = 'var(--green)';
+    }
+    if (ctaIcon) ctaIcon.style.display = ctaResolved ? 'none' : 'block';
+    if (boilerIcon) boilerIcon.style.display = boilerResolved ? 'none' : 'block';
+  }
+
+  function renderPredictiveChart() {
+    const data = predictiveHistory[selectedPredictiveEquip];
+    if (!data) return;
+
+    const xCoords = [45, 82, 118, 152, 186, 220, 256, 292, 328, 364, 400, 436, 475];
+    const vibPoints = data.vib.map((y, idx) => `${xCoords[idx]},${y}`).join(' ');
+    const tempPoints = data.temp.map((y, idx) => `${xCoords[idx]},${y}`).join(' ');
+
+    const vibLine = document.getElementById('vibLine');
+    const tempLine = document.getElementById('tempLine');
+    const vibHalo = document.getElementById('vibLiveHalo');
+    const vibDot = document.getElementById('vibLiveDot');
+    const tempHalo = document.getElementById('tempLiveHalo');
+    const tempDot = document.getElementById('tempLiveDot');
+
+    const lastVibY = data.vib[data.vib.length - 1];
+    const lastTempY = data.temp[data.temp.length - 1];
+
+    if (vibLine) vibLine.setAttribute('points', vibPoints);
+    if (tempLine) tempLine.setAttribute('points', tempPoints);
+    if (vibHalo) vibHalo.setAttribute('cy', lastVibY);
+    if (vibDot) vibDot.setAttribute('cy', lastVibY);
+    if (tempHalo) tempHalo.setAttribute('cy', lastTempY);
+    if (tempDot) tempDot.setAttribute('cy', lastTempY);
+  }
+
+  function stepLiveTelemetry() {
+    liveTickCount++;
+
+    // 1. Mise à jour courbes Mode 03
+    const ctaResolved = alarms.find(a => a.id === 'AL-01')?.status === 'resolved';
+    const boilerResolved = alarms.find(a => a.id === 'AL-02')?.status === 'resolved';
+
+    const nextCtaVib = ctaResolved
+      ? Math.round(128 + Math.sin(liveTickCount * 0.8) * 10)
+      : Math.round(52 + Math.sin(liveTickCount * 1.1) * 28);
+    const nextCtaTemp = ctaResolved
+      ? Math.round(126 + Math.cos(liveTickCount * 0.7) * 8)
+      : Math.round(88 + Math.cos(liveTickCount * 0.9) * 16);
+
+    predictiveHistory.cta.vib.shift();
+    predictiveHistory.cta.vib.push(nextCtaVib);
+    predictiveHistory.cta.temp.shift();
+    predictiveHistory.cta.temp.push(nextCtaTemp);
+
+    const nextBoilerVib = boilerResolved
+      ? Math.round(136 + Math.sin(liveTickCount * 0.7) * 8)
+      : Math.round(104 + Math.sin(liveTickCount * 1.2) * 14);
+    const nextBoilerTemp = boilerResolved
+      ? Math.round(122 + Math.cos(liveTickCount * 0.6) * 9)
+      : Math.round(54 + Math.cos(liveTickCount * 1.0) * 18);
+
+    predictiveHistory.boiler.vib.shift();
+    predictiveHistory.boiler.vib.push(nextBoilerVib);
+    predictiveHistory.boiler.temp.shift();
+    predictiveHistory.boiler.temp.push(nextBoilerTemp);
+
+    renderPredictiveChart();
+    renderPredictiveGauges();
+
+    // 2. Mise à jour télémétrie énergétique Mode 02
+    updateEnergyLiveValues();
+  }
+
+  function updateEnergyLiveValues() {
+    const resolvedCount = alarms.filter(a => a.status === 'resolved').length;
+    const kwDelta = Math.round(Math.sin(liveTickCount * 0.9) * 4) - resolvedCount * 6;
+    const liveKw = 328 + kwDelta;
+
+    const badgeText = document.getElementById('m2TelemetryText');
+    if (badgeText) badgeText.textContent = `TÉLÉMÉTRIE LIVE • ${liveKw} kW`;
+
+    const totalConso = (1842.4 - resolvedCount * 14.8 + Math.sin(liveTickCount * 0.5) * 0.4).toFixed(1).replace('.', ',');
+    const totalEl = document.getElementById('m2TotalConso');
+    if (totalEl) totalEl.textContent = `1 ${totalConso.slice(1)} MWh`;
+
+    const ecartVal = (-6.4 + resolvedCount * 1.6).toFixed(1).replace('.', ',');
+    const decretEl = document.getElementById('decretEcart');
+    if (decretEl) {
+      decretEl.textContent = `ÉCART ${ecartVal} %`;
+      decretEl.className = 'kpi-value ' + (resolvedCount >= 4 ? 'green' : 'red');
+    }
+
+    const dot2026 = document.getElementById('m2CurrentYearDot');
+    const halo2026 = document.getElementById('m2CurrentYearHalo');
+    const newY2026 = 92 + resolvedCount * 5;
+    if (dot2026) {
+      dot2026.setAttribute('cy', newY2026);
+      dot2026.setAttribute('fill', resolvedCount >= 4 ? '#7ce352' : '#ef4444');
+    }
+    if (halo2026) {
+      halo2026.setAttribute('cy', newY2026);
+      halo2026.setAttribute('fill', resolvedCount >= 4 ? 'rgba(124,227,82,0.45)' : 'rgba(239,68,68,0.45)');
+    }
+  }
+
+  /* =========================================================
+     6. MODALE D'ATTRIBUTION & ÉVALUATION PÉDAGOGIQUE
+     ========================================================= */
   function openAssignModal(alarmId) {
     const alarm = alarms.find(a => a.id === alarmId);
     if (!alarm) return;
-    activeModalAlarmId = alarmId;
 
-    const existingLog = decisionLogs.find(d => d.alarmId === alarmId);
-    selectedDiagId = existingLog ? existingLog.diagId : null;
-    selectedTechId = existingLog ? existingLog.techId : null;
+    currentModalAlarmId = alarmId;
+    selectedDiagId = null;
+    selectedTechId = alarm.assignedTech || null;
 
     const sevEl = document.getElementById('modalAlarmSev');
-    sevEl.className = `sev-pill ${alarm.severity}`;
-    sevEl.textContent = alarm.sevLabel;
-    document.getElementById('modalAlarmTitle').textContent = `${alarm.equip} — ${alarm.id}`;
-    document.getElementById('modalAlarmDetail').textContent = alarm.desc;
+    const titleEl = document.getElementById('modalAlarmTitle');
+    const detailEl = document.getElementById('modalAlarmDetail');
 
-    // Pré-remplir les sélecteurs
-    document.getElementById('taskTypeSelect').value = existingLog ? existingLog.taskValue : alarm.idealTask;
-    document.getElementById('taskPrioritySelect').value = existingLog ? existingLog.priority : (alarm.severity === 'crit' ? 'P1' : 'P2');
-    document.getElementById('justificationSelect').value = existingLog ? existingLog.justification : '';
-    document.getElementById('taskNoteInput').value = existingLog ? existingLog.note : '';
+    if (sevEl) {
+      sevEl.textContent = alarm.sevLabel;
+      sevEl.className = 'sev-pill ' + alarm.severity;
+    }
+    if (titleEl) titleEl.textContent = `${alarm.equip} — ${alarm.site}`;
+    if (detailEl) detailEl.textContent = alarm.desc;
 
-    renderDiagOptions();
-    renderTechOptions();
+    // Pré-sélectionner le type de tâche cohérent par défaut
+    const taskSel = document.getElementById('taskTypeSelect');
+    const prioSel = document.getElementById('taskPrioritySelect');
+    const justSel = document.getElementById('justificationSelect');
+    const noteInp = document.getElementById('taskNoteInput');
 
-    document.getElementById('assignModal').classList.add('open');
+    if (taskSel) taskSel.value = alarm.expectedTask;
+    if (prioSel) prioSel.value = alarm.expectedPriority;
+    if (justSel) justSel.value = '';
+    if (noteInp) noteInp.value = '';
+
+    renderModalDiagOptions();
+    renderModalTechOptions();
+
+    const backdrop = document.getElementById('assignModal');
+    if (backdrop) backdrop.classList.add('open');
   }
 
   function closeAssignModal() {
-    document.getElementById('assignModal').classList.remove('open');
-    activeModalAlarmId = null;
+    const backdrop = document.getElementById('assignModal');
+    if (backdrop) backdrop.classList.remove('open');
+    currentModalAlarmId = null;
   }
 
-  function renderDiagOptions() {
+  function renderModalDiagOptions() {
     const container = document.getElementById('diagOptionsContainer');
+    if (!container) return;
     container.innerHTML = '';
+
     firstLevelActions.forEach(act => {
-      const div = document.createElement('div');
-      div.className = `diag-option ${selectedDiagId === act.id ? 'selected' : ''}`;
-      div.onclick = () => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'diag-option' + (selectedDiagId === act.id ? ' selected' : '');
+      btn.onclick = () => {
         selectedDiagId = act.id;
-        renderDiagOptions();
+        renderModalDiagOptions();
       };
-      div.innerHTML = `
+      btn.innerHTML = `
         <div class="diag-option-title">${act.title}</div>
         <div class="diag-option-desc">${act.desc}</div>
       `;
-      container.appendChild(div);
+      container.appendChild(btn);
     });
   }
 
-  function renderTechOptions() {
+  function renderModalTechOptions() {
     const container = document.getElementById('techListContainer');
+    if (!container) return;
     container.innerHTML = '';
+
     technicians.forEach(tech => {
       const div = document.createElement('div');
-      div.className = `tech-option ${selectedTechId === tech.id ? 'selected' : ''}`;
+      div.className = 'tech-option' + (selectedTechId === tech.id ? ' selected' : '');
       div.onclick = () => {
         selectedTechId = tech.id;
-        renderTechOptions();
+        renderModalTechOptions();
       };
 
-      const loadClass = tech.load >= tech.maxLoad ? 'busy' : (tech.load >= 2 ? 'warn' : 'ok');
-      const etaClass = tech.eta <= 25 ? 'ok' : (tech.eta <= 55 ? 'warn' : 'busy');
+      const loadClass = tech.load >= tech.maxLoad ? 'busy' : (tech.load === 2 ? 'warn' : 'ok');
+      const loadLabel = tech.load >= tech.maxLoad ? `Saturé (${tech.load}/${tech.maxLoad})` : `Charge ${tech.load}/${tech.maxLoad}`;
 
       div.innerHTML = `
         <div class="tech-meta">
-          <div class="tech-name">${tech.name}</div>
-          <div class="tech-spec">${tech.specialty}</div>
+          <div class="tech-name">
+            <span>${tech.name}</span>
+            <span style="font-size:11px; color:#c4b5fd; font-weight:600;">• ${tech.role}</span>
+          </div>
+          <div class="tech-spec">Compétences : ${tech.skills}</div>
         </div>
         <div class="tech-constraints">
           <div class="tech-pills">
-            <span class="mini-pill ${etaClass}">ETA ${tech.eta} min</span>
-            <span class="mini-pill ${loadClass}">Charge ${tech.load}/${tech.maxLoad}</span>
+            <span class="mini-pill ${loadClass}">${loadLabel}</span>
+            <span class="mini-pill">ETA ${tech.eta}</span>
           </div>
         </div>
       `;
@@ -2614,339 +2833,247 @@
   }
 
   function confirmAssignment() {
-    const alarm = alarms.find(a => a.id === activeModalAlarmId);
+    const alarm = alarms.find(a => a.id === currentModalAlarmId);
     if (!alarm) return;
 
     if (!selectedDiagId) {
-      showToast('Étape A incomplète', 'Veuillez sélectionner une action de diagnostic de 1er niveau.', true);
+      showToast('Étape A incomplète', 'Veuillez sélectionner une action de diagnostic de 1er niveau avant d’envoyer l’ordre.', true);
       return;
     }
     if (!selectedTechId) {
-      showToast('Étape B incomplète', 'Veuillez sélectionner un technicien d’astreinte.', true);
+      showToast('Technicien manquant', 'Veuillez sélectionner l’un des 5 techniciens d’astreinte.', true);
       return;
     }
 
-    const taskSelect = document.getElementById('taskTypeSelect');
-    const taskValue = taskSelect.value;
-    const taskLabel = taskSelect.options[taskSelect.selectedIndex].text;
-    const priority = document.getElementById('taskPrioritySelect').value;
-    const justification = document.getElementById('justificationSelect').value;
-    const note = document.getElementById('taskNoteInput').value.trim();
-
+    const justification = document.getElementById('justificationSelect')?.value || '';
     if (!justification) {
-      showToast('Justification requise', 'Veuillez sélectionner le motif principal de votre décision.', true);
+      showToast('Justification obligatoire', 'Sélectionnez le motif principal de votre décision pour la traçabilité PDF.', true);
       return;
     }
+
+    const taskType = document.getElementById('taskTypeSelect')?.value || '';
+    const priority = document.getElementById('taskPrioritySelect')?.value || '';
+    const customNote = (document.getElementById('taskNoteInput')?.value || '').trim();
 
     const tech = technicians.find(t => t.id === selectedTechId);
-    const diag = firstLevelActions.find(d => d.id === selectedDiagId);
+    const diagObj = firstLevelActions.find(d => d.id === selectedDiagId);
 
-    // Calcul du barème pédagogique sur 25 points par alarme
+    // Calcul du score sur 25 pts par alerte (4 alertes = 100 pts)
     let pts = 0;
-    if (selectedTechId === alarm.idealTech) pts += 10;
-    else if (tech && tech.available) pts += 4;
+    if (selectedDiagId === alarm.expectedDiag) pts += 7;
+    else if (selectedDiagId !== 'acquittement_seul') pts += 4;
 
-    if (selectedDiagId === alarm.idealDiag) pts += 7;
-    else if (selectedDiagId !== 'acquittement_seul') pts += 3;
+    if (selectedTechId === alarm.expectedTech) pts += 10;
+    else if (tech && tech.load < tech.maxLoad) pts += 4;
 
-    if (taskValue === alarm.idealTask) pts += 5;
-    if (priority === alarm.idealPriority || (alarm.severity === 'warn' && (priority === 'P2' || priority === 'P3'))) pts += 3;
-    pts = Math.min(25, pts);
+    if (taskType === alarm.expectedTask) pts += 4;
+    if (priority === alarm.expectedPriority) pts += 4;
 
-    const statusLabel = pts >= 20 ? 'Optimal' : (pts >= 13 ? 'Satisfaisant' : 'À améliorer');
+    // Mise à jour charge technicien si première affectation
+    if (alarm.status !== 'resolved' && tech && tech.load < tech.maxLoad) {
+      tech.load += 1;
+    }
 
-    // Mise à jour de l'alarme
-    alarm.assignedTech = tech.id;
-    alarm.assignedTechName = tech.name;
-    alarm.assignedPriority = priority;
+    alarm.status = 'resolved';
+    alarm.assignedTech = selectedTechId;
+    alarm.pointsEarned = pts;
 
-    // Enregistrement / mise à jour dans le journal de traçabilité
+    const taskLabelMap = {
+      diag_variateur: 'Diagnostic variateur de fréquence & réarmement',
+      hydraulique_gaz: 'Contrôle pression réseau & soupape chaufferie',
+      filtre_cta: 'Remplacement média filtrant G4/F7 & contrôle ΔP',
+      bus_bacnet: 'Diagnostic bus BACnet/IP & passerelle automate',
+      relance_generale: 'Acquittement simple à distance'
+    };
+
+    const statusLabel = pts >= 21 ? 'Optimal' : (pts >= 14 ? 'Satisfaisant' : 'À améliorer');
+
+    // Enregistrement ou mise à jour du journal pour le PDF
     const logEntry = {
       alarmId: alarm.id,
       equip: alarm.equip,
       severity: alarm.sevLabel,
-      diagId: diag.id,
-      diagTitle: diag.title,
-      techId: tech.id,
-      techName: tech.name,
-      techInfo: `${tech.name} (ETA ${tech.eta} min, charge ${tech.load}/${tech.maxLoad})`,
-      taskValue: taskValue,
-      taskSummary: `${priority} — ${taskLabel}`,
-      priority: priority,
+      diagTitle: diagObj ? diagObj.title : 'Diagnostic effectué',
+      techInfo: tech ? `${tech.name} (ETA ${tech.eta}, charge ${tech.load}/${tech.maxLoad})` : 'Technicien assigné',
+      taskSummary: `${priority} — ${taskLabelMap[taskType] || taskType}`,
       justification: justification,
-      note: note,
+      note: customNote || `[${justification}] Consigne standard appliquée.`,
       points: pts,
       status: statusLabel
     };
 
     const existingIdx = decisionLogs.findIndex(d => d.alarmId === alarm.id);
-    if (existingIdx >= 0) {
-      decisionLogs[existingIdx] = logEntry;
-    } else {
-      decisionLogs.push(logEntry);
-    }
-
-    score = decisionLogs.reduce((acc, item) => acc + item.points, 0);
+    if (existingIdx >= 0) decisionLogs[existingIdx] = logEntry;
+    else decisionLogs.push(logEntry);
 
     closeAssignModal();
     renderAlarms();
-    updatePredictiveChart();
+    updateTotalScore();
+
     showToast(
-      `Ordre envoyé à ${tech.name} (+${pts}/25 pts)`,
-      `Évaluation : ${statusLabel}. ${pts < 20 ? 'Vérifiez l’adéquation spécialité / priorité.' : 'Excellente réactivité et choix technique pertinent.'}`,
+      `Ordre transmis à ${tech ? tech.name : 'l’équipe'} (+${pts}/25 pts)`,
+      `Évaluation : ${statusLabel}. Les indicateurs des Modes 01, 02, 03 et 04 sont mis à jour.`,
       pts < 15
     );
   }
 
-  function resetSimulation() {
-    alarms = JSON.parse(JSON.stringify(initialAlarms));
-    decisionLogs = [];
-    score = 0;
-    renderAlarms();
-    updatePredictiveChart();
-    showToast('Simulation réinitialisée', 'Toutes les alertes et le score ont été remis à zéro.');
+  /* =========================================================
+     7. SCÉNARIO GUIDÉ, SCORE, RESET & EXPORT PDF
+     ========================================================= */
+  function updateTotalScore() {
+    const total = alarms.reduce((sum, a) => sum + (a.pointsEarned || 0), 0);
+    const scoreEl = document.getElementById('scoreDisplay');
+    if (scoreEl) scoreEl.textContent = total;
   }
 
-  // =========================================================================
-  // 5. TÉLÉMÉTRIE LIVE MODE 02 & GRAPHIQUE PRÉDICTIF MODE 03
-  // =========================================================================
-  function updateEnergyLiveValues() {
-    const resolvedCount = alarms.filter(a => !!a.assignedTech).length;
-    const kwBase = 328 - resolvedCount * 9 + Math.round((Math.random() - 0.5) * 6);
-    const totalMwh = (1842.4 - resolvedCount * 14.2 + (Math.random() - 0.5) * 1.4).toFixed(1).replace('.', ',');
-    const intensity = (142.1 - resolvedCount * 1.1 + (Math.random() - 0.5) * 0.2).toFixed(1).replace('.', ',');
-    const ecart = (-6.4 + resolvedCount * 0.9 + (Math.random() - 0.5) * 0.1).toFixed(1).replace('.', ',');
+  function updateScenarioBanner() {
+    const resolvedCount = alarms.filter(a => a.status === 'resolved').length;
+    const stepPill = document.getElementById('stepCounter');
+    const titleEl = document.getElementById('scenarioTitle');
+    const instEl = document.getElementById('scenarioInstruction');
 
-    const badgeText = document.getElementById('m2TelemetryText');
-    const totalEl = document.getElementById('m2TotalConso');
-    const intEl = document.getElementById('m2IntensityVal');
-    const ecartEl = document.getElementById('decretEcart');
-
-    if (badgeText) badgeText.textContent = `TÉLÉMÉTRIE LIVE • ${kwBase} kW`;
-    if (totalEl) totalEl.textContent = `${totalMwh} MWh`;
-    if (intEl) intEl.textContent = `${intensity} kWh/m²·an`;
-    if (ecartEl) {
-      const numericEcart = parseFloat(ecart.replace(',', '.'));
-      ecartEl.textContent = `ÉCART ${numericEcart > 0 ? '+' : ''}${ecart} %`;
-      ecartEl.className = numericEcart >= -3.5 ? 'kpi-value amber' : 'kpi-value red';
+    if (resolvedCount >= alarms.length) {
+      if (stepPill) stepPill.textContent = 'SCÉNARIO TERMINÉ (4 / 4)';
+      if (titleEl) titleEl.textContent = 'Toutes les alertes GTB ont été diagnostiquées et dispatchées !';
+      if (instEl) instEl.textContent = 'Vous pouvez maintenant cliquer sur "Télécharger Bilan PDF" en haut à droite pour éditer la fiche d’évaluation.';
+      return;
     }
 
-    // Légère pulsation sur le point 2026 du Décret Tertiaire
-    const dot2026 = document.getElementById('m2CurrentYearDot');
-    const halo2026 = document.getElementById('m2CurrentYearHalo');
-    if (dot2026 && halo2026) {
-      const cy = 92 + resolvedCount * 3 + Math.round((Math.random() - 0.5) * 2);
-      dot2026.setAttribute('cy', cy);
-      halo2026.setAttribute('cy', cy);
-    }
+    const nextStep = scenarioSteps.find(s => {
+      const al = alarms.find(a => a.id === s.alarmId);
+      return al && al.status !== 'resolved';
+    }) || scenarioSteps[0];
+
+    if (stepPill) stepPill.textContent = `ÉTAPE ${resolvedCount + 1} / 4`;
+    if (titleEl) titleEl.textContent = nextStep.title;
+    if (instEl) instEl.textContent = nextStep.instruction;
   }
 
-  function selectPredictiveEquip(equipKey) {
-    selectedPredictiveEquip = equipKey;
-    const cardCta = document.getElementById('gaugeCardCta');
-    const cardBoiler = document.getElementById('gaugeCardBoiler');
-    const hintCta = document.getElementById('gaugeCtaHint');
-    const hintBoiler = document.getElementById('gaugeBoilerHint');
+  function showHint() {
+    const nextStep = scenarioSteps.find(s => {
+      const al = alarms.find(a => a.id === s.alarmId);
+      return al && al.status !== 'resolved';
+    });
 
-    if (cardCta) cardCta.classList.toggle('selected-equip', equipKey === 'cta');
-    if (cardBoiler) cardBoiler.classList.toggle('selected-equip', equipKey === 'boiler');
-    if (hintCta) hintCta.textContent = equipKey === 'cta' ? 'Courbe active • Cliquer pour inspecter' : 'Cliquer pour afficher la tendance';
-    if (hintBoiler) hintBoiler.textContent = equipKey === 'boiler' ? 'Courbe active • Cliquer pour inspecter' : 'Cliquer pour afficher la tendance';
-
-    updatePredictiveChart();
+    if (!nextStep) {
+      showToast('Scénario complet', 'Toutes les interventions sont validées. Téléchargez votre bilan PDF.', false);
+      return;
+    }
+    showToast('Indice pédagogique', nextStep.hint, false);
   }
 
-  function tickPredictiveTelemetry() {
-    const alCta = alarms.find(a => a.id === 'AL-01');
-    const alBoiler = alarms.find(a => a.id === 'AL-02');
-    const ctaResolved = !!(alCta && alCta.assignedTech);
-    const boilerResolved = !!(alBoiler && alBoiler.assignedTech);
-
-    // Avancement des points CTA-01
-    const nextCtaVib = ctaResolved
-      ? Math.round(115 + (Math.random() - 0.5) * 16)
-      : Math.round(48 + Math.random() * 54);
-    const nextCtaTemp = ctaResolved
-      ? Math.round(124 + (Math.random() - 0.5) * 12)
-      : Math.round(86 + Math.random() * 24);
-    m3SeriesData.cta.vib.shift();
-    m3SeriesData.cta.vib.push(nextCtaVib);
-    m3SeriesData.cta.temp.shift();
-    m3SeriesData.cta.temp.push(nextCtaTemp);
-
-    // Avancement des points Chaudière 02
-    const nextBoilerVib = Math.round(120 + (Math.random() - 0.5) * 12);
-    const nextBoilerTemp = boilerResolved
-      ? Math.round(108 + (Math.random() - 0.5) * 14)
-      : Math.round(36 + Math.random() * 24);
-    m3SeriesData.boiler.vib.shift();
-    m3SeriesData.boiler.vib.push(nextBoilerVib);
-    m3SeriesData.boiler.temp.shift();
-    m3SeriesData.boiler.temp.push(nextBoilerTemp);
-
-    // Mise à jour dynamique des jauges de santé
-    const ctaHealth = ctaResolved ? (96 + Math.round(Math.random())) : (73 + Math.round(Math.random() * 2));
-    const boilerHealth = boilerResolved ? (95 + Math.round(Math.random())) : (80 + Math.round(Math.random() * 2));
-
-    const ctaText = document.getElementById('gaugeCtaText');
-    const ctaArc = document.getElementById('gaugeCtaArc');
-    const ctaIcon = document.getElementById('gaugeCtaAlertIcon');
-    if (ctaText) {
-      ctaText.textContent = `Santé : ${ctaHealth}%`;
-      ctaText.style.color = ctaResolved ? 'var(--green)' : 'var(--amber)';
-    }
-    if (ctaArc) ctaArc.setAttribute('stroke', ctaResolved ? '#7ce352' : '#f59e0b');
-    if (ctaIcon) ctaIcon.style.display = ctaResolved ? 'none' : 'inline';
-
-    const boilerText = document.getElementById('gaugeBoilerText');
-    const boilerArc = document.getElementById('gaugeBoilerArc');
-    const boilerIcon = document.getElementById('gaugeBoilerAlertIcon');
-    if (boilerText) {
-      boilerText.textContent = `Santé : ${boilerHealth}%`;
-      boilerText.style.color = 'var(--green)';
-    }
-    if (boilerArc) boilerArc.setAttribute('stroke', '#7ce352');
-    if (boilerIcon) boilerIcon.style.display = boilerResolved ? 'none' : 'inline';
-
-    updatePredictiveChart();
-  }
-
-  function updatePredictiveChart() {
-    const series = m3SeriesData[selectedPredictiveEquip] || m3SeriesData.cta;
-    const xCoords = [45, 82, 118, 152, 186, 220, 256, 292, 328, 364, 400, 436, 475];
-
-    const vibPoints = series.vib.map((y, i) => `${xCoords[i]},${y}`).join(' ');
-    const tempPoints = series.temp.map((y, i) => `${xCoords[i]},${y}`).join(' ');
-
-    const vibLine = document.getElementById('vibLine');
-    const tempLine = document.getElementById('tempLine');
-    const thresholdLine = document.getElementById('m3ThresholdLine');
-    const vibDot = document.getElementById('vibLiveDot');
-    const vibHalo = document.getElementById('vibLiveHalo');
-    const tempDot = document.getElementById('tempLiveDot');
-    const tempHalo = document.getElementById('tempLiveHalo');
-    const titleEl = document.getElementById('m3ChartTitle');
-    const tagEl = document.getElementById('m3LiveEquipTag');
-
-    if (vibLine) vibLine.setAttribute('points', vibPoints);
-    if (tempLine) tempLine.setAttribute('points', tempPoints);
-    if (thresholdLine) {
-      thresholdLine.setAttribute('y1', series.thresholdY);
-      thresholdLine.setAttribute('y2', series.thresholdY);
-    }
-
-    const lastVibY = series.vib[series.vib.length - 1];
-    const lastTempY = series.temp[series.temp.length - 1];
-    if (vibDot) vibDot.setAttribute('cy', lastVibY);
-    if (vibHalo) vibHalo.setAttribute('cy', lastVibY);
-    if (tempDot) tempDot.setAttribute('cy', lastTempY);
-    if (tempHalo) tempHalo.setAttribute('cy', lastTempY);
-
-    if (titleEl) titleEl.textContent = `Vibration / Température • Tendance Prédictive (${series.label})`;
-    if (tagEl) tagEl.textContent = `LIVE • ${series.label}`;
-  }
-
-  // =========================================================================
-  // 6. NOTIFICATIONS TOAST & EXPORT PDF A4
-  // =========================================================================
-  let toastTimer = null;
-  function showToast(title, body, isWarn = false) {
+  function showToast(title, body, isWarning) {
     const toast = document.getElementById('feedbackToast');
-    const tTitle = document.getElementById('toastTitle');
-    const tBody = document.getElementById('toastBody');
-    if (!toast || !tTitle || !tBody) return;
+    const titleEl = document.getElementById('toastTitle');
+    const bodyEl = document.getElementById('toastBody');
+    if (!toast) return;
 
-    tTitle.textContent = title;
-    tBody.textContent = body;
-    toast.classList.toggle('error', !!isWarn);
+    if (titleEl) titleEl.textContent = title;
+    if (bodyEl) bodyEl.textContent = body;
+    toast.classList.toggle('error', Boolean(isWarning));
     toast.classList.add('show');
 
-    if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
+    clearTimeout(toast._hideTimer);
+    toast._hideTimer = setTimeout(() => {
       toast.classList.remove('show');
     }, 4500);
   }
 
+  function resetSimulation() {
+    alarms = JSON.parse(JSON.stringify(initialAlarms));
+    technicians = JSON.parse(JSON.stringify(initialTechnicians));
+    decisionLogs = [];
+    updateTotalScore();
+    renderAlarms();
+    showToast('Simulation réinitialisée', 'Les 4 alertes GTB et les charges des 5 techniciens ont été remises à zéro.', false);
+  }
+
   function exportPDF() {
-    const learnerInput = document.getElementById('learnerName');
-    const learnerName = (learnerInput && learnerInput.value.trim()) ? learnerInput.value.trim() : 'Apprenant GTB';
+    const learnerName = (document.getElementById('learnerName')?.value || 'Alex Martin').trim() || 'Alex Martin';
+    const totalScore = alarms.reduce((sum, a) => sum + (a.pointsEarned || 0), 0);
+    const resolvedCount = alarms.filter(a => a.status === 'resolved').length;
 
     const now = new Date();
     const dateStr = now.toLocaleDateString('fr-FR') + ' à ' + now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 
-    document.getElementById('pdfDate').textContent = dateStr;
-    document.getElementById('pdfLearnerName').textContent = learnerName;
-    document.getElementById('pdfFinalScore').textContent = `${score} / 100 pts`;
-
-    const treatedCount = decisionLogs.length;
-    document.getElementById('pdfCompletionStatus').textContent =
-      treatedCount === alarms.length
-        ? `Scénario complet (${treatedCount}/${alarms.length} alertes traitées)`
-        : `En cours (${treatedCount}/${alarms.length} alertes traitées)`;
-
-    let comment = 'Évaluation de la pertinence du diagnostic, du choix du technicien et de la priorité.';
-    if (score >= 85) comment = 'Acquisition solide des réflexes de diagnostic GTB et d’orientation des équipes techniques.';
-    else if (score >= 60) comment = 'Bonne maîtrise générale ; affiner l’adéquation entre spécialité technicien et criticité.';
-    document.getElementById('pdfSummaryComment').textContent = comment;
-
+    const pdfDate = document.getElementById('pdfDate');
+    const pdfLearner = document.getElementById('pdfLearnerName');
+    const pdfStatus = document.getElementById('pdfCompletionStatus');
+    const pdfScore = document.getElementById('pdfFinalScore');
+    const pdfComment = document.getElementById('pdfSummaryComment');
     const tbody = document.getElementById('pdfLogBody');
-    tbody.innerHTML = '';
+    const notesBox = document.getElementById('pdfNotesList');
 
-    alarms.forEach(alarm => {
-      const log = decisionLogs.find(d => d.alarmId === alarm.id);
-      const tr = document.createElement('tr');
-      if (log) {
-        tr.innerHTML = `
-          <td><strong>${log.equip}</strong><br><span style="font-size:8pt; color:#475569;">${log.severity}</span></td>
-          <td>${log.diagTitle}</td>
-          <td>${log.techInfo}</td>
-          <td>${log.taskSummary}<br><em style="font-size:8pt; color:#334155;">Motif : ${log.justification}</em></td>
-          <td style="text-align:center; white-space:nowrap;"><strong>${log.points} / 25</strong></td>
-          <td>${log.status}</td>
-        `;
+    if (pdfDate) pdfDate.textContent = dateStr;
+    if (pdfLearner) pdfLearner.textContent = learnerName;
+    if (pdfStatus) {
+      pdfStatus.textContent = resolvedCount === alarms.length
+        ? `Scénario complet (${resolvedCount}/${alarms.length} alertes traitées)`
+        : `Scénario partiel (${resolvedCount}/${alarms.length} alertes traitées)`;
+    }
+    if (pdfScore) pdfScore.textContent = `${totalScore} / 100 pts`;
+
+    if (pdfComment) {
+      if (totalScore >= 85) {
+        pdfComment.textContent = 'Acquisition solide des réflexes de diagnostic GTB et d’orientation des équipes techniques.';
+      } else if (totalScore >= 60) {
+        pdfComment.textContent = 'Bonne compréhension globale ; affiner l’adéquation entre spécialité technicien et priorité.';
       } else {
-        tr.innerHTML = `
-          <td><strong>${alarm.equip}</strong><br><span style="font-size:8pt; color:#475569;">${alarm.sevLabel}</span></td>
-          <td style="color:#94a3b8;">Non effectué</td>
-          <td style="color:#94a3b8;">Non assignée</td>
-          <td style="color:#94a3b8;">—</td>
-          <td style="text-align:center; white-space:nowrap;"><strong>0 / 25</strong></td>
-          <td style="color:#dc2626;">Non traitée</td>
-        `;
+        pdfComment.textContent = 'Consolidation recommandée sur la priorisation des alertes critiques et le choix des intervenants.';
       }
-      tbody.appendChild(tr);
-    });
+    }
 
-    const notesContainer = document.getElementById('pdfNotesList');
-    if (decisionLogs.length === 0) {
-      notesContainer.innerHTML = 'Aucune consigne saisie.';
-    } else {
-      notesContainer.innerHTML = decisionLogs
-        .map(log => {
-          const noteText = log.note ? log.note : 'Consigne standard appliquée.';
-          return `<div style="margin-bottom:5px;"><strong>${log.equip} (${log.techName}) :</strong> [${log.justification}] ${noteText}</div>`;
-        })
-        .join('');
+    if (tbody) {
+      tbody.innerHTML = '';
+      alarms.forEach(alarm => {
+        const log = decisionLogs.find(d => d.alarmId === alarm.id);
+        const tr = document.createElement('tr');
+        if (log) {
+          tr.innerHTML = `
+            <td><strong>${log.equip}</strong><br><span style="font-size:8pt; color:#475569;">${log.severity}</span></td>
+            <td>${log.diagTitle}</td>
+            <td>${log.techInfo}</td>
+            <td>${log.taskSummary}<br><em style="font-size:8pt; color:#334155;">Motif : ${log.justification}</em></td>
+            <td style="text-align:center; white-space:nowrap;"><strong>${log.points} / 25</strong></td>
+            <td>${log.status}</td>
+          `;
+        } else {
+          tr.innerHTML = `
+            <td><strong>${alarm.equip}</strong><br><span style="font-size:8pt; color:#475569;">${alarm.sevLabel}</span></td>
+            <td style="color:#94a3b8;">Non effectué</td>
+            <td style="color:#94a3b8;">Non assignée</td>
+            <td style="color:#94a3b8;">—</td>
+            <td style="text-align:center; white-space:nowrap;"><strong>0 / 25</strong></td>
+            <td style="color:#dc2626;">Non traitée</td>
+          `;
+        }
+        tbody.appendChild(tr);
+      });
+    }
+
+    if (notesBox) {
+      if (decisionLogs.length === 0) {
+        notesBox.textContent = 'Aucune consigne saisie.';
+      } else {
+        notesBox.innerHTML = decisionLogs.map(log => {
+          const techNameOnly = log.techInfo.split(' (')[0];
+          return `<div style="margin-bottom:4px;"><strong>${log.equip}</strong> (${techNameOnly}) : ${log.note}</div>`;
+        }).join('');
+      }
     }
 
     window.print();
   }
 
-  // =========================================================================
-  // 7. INITIALISATION AU CHARGEMENT
-  // =========================================================================
+  /* =========================================================
+     8. INITIALISATION AU CHARGEMENT
+     ========================================================= */
   window.addEventListener('DOMContentLoaded', () => {
-    try {
-      const savedTheme = localStorage.getItem('gtb_sim_theme');
-      if (savedTheme) setTheme(savedTheme);
-    } catch (e) {}
-
+    initTheme();
     renderAlarms();
-    updateEnergyLiveValues();
-    updatePredictiveChart();
-
-    setInterval(updateEnergyLiveValues, 2600);
-    setInterval(tickPredictiveTelemetry, 2500);
+    selectPredictiveEquip('cta');
+    if (liveTimer) clearInterval(liveTimer);
+    liveTimer = setInterval(stepLiveTelemetry, 2500);
   });
 </script>
 </body>
