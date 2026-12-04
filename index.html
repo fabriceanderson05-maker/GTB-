@@ -497,6 +497,11 @@
     animation: mapRedCoreBlink 1.6s ease-in-out infinite;
   }
 
+  .site-row.warn-highlight {
+    border-color: var(--amber-border);
+    background: linear-gradient(90deg, rgba(245,158,11,0.10), var(--bg-card));
+  }
+
   /* MODE 03 : Alarmes & Prédiction */
   .alarm-list {
     display: flex;
@@ -1118,9 +1123,9 @@
 
       <div class="summary-bar">
         <div class="summary-item"><span style="color:var(--green);">●</span> <strong>45</strong> SITES LIVE</div>
-        <div class="summary-item"><strong>42</strong> OPÉRATIONNELS</div>
-        <div class="summary-item" style="color:var(--amber);">▲ <strong>2</strong> À SURVEILLER</div>
-        <div class="summary-item" style="color:var(--red);" id="m1AlertCount">▲ <strong>1</strong> ALERTE</div>
+        <div class="summary-item" id="m1OpCount"><strong>41</strong> OPÉRATIONNELS</div>
+        <div class="summary-item" style="color:var(--amber);" id="m1WarnCount">▲ <strong>1</strong> À SURVEILLER</div>
+        <div class="summary-item" style="color:var(--red);" id="m1AlertCount">▲ <strong>3</strong> ALERTES</div>
         <div class="summary-item"><strong>328 kW</strong></div>
       </div>
 
@@ -1140,78 +1145,65 @@
               <circle cx="290" cy="205" r="75"/>
               <circle cx="290" cy="205" r="125"/>
             </g>
-            <!-- Marqueurs sites -->
-            <!-- Verts -->
+            <!-- Marqueurs sites opérationnels (Verts fixes) -->
             <g transform="translate(210,130)"><circle r="10" fill="rgba(124,227,82,0.25)"/><circle r="5.5" fill="#7ce352"/></g>
             <g transform="translate(245,145)"><circle r="10" fill="rgba(124,227,82,0.25)"/><circle r="5.5" fill="#7ce352"/></g>
-            <g transform="translate(295,195)"><circle r="11" fill="rgba(124,227,82,0.3)"/><circle r="6" fill="#7ce352"/></g>
+            <g transform="translate(295,195)"><circle r="11" fill="rgba(124,227,82,0.3)"/><circle r="6" fill="#7ce352"/><text x="12" y="4" fill="#bbf7d0" font-size="10.5" font-weight="600">Gymnase Monnet</text></g>
             <g transform="translate(225,305)"><circle r="10" fill="rgba(124,227,82,0.25)"/><circle r="5.5" fill="#7ce352"/></g>
-            <!-- Oranges -->
-            <g transform="translate(160,195)"><circle r="10" fill="rgba(245,158,11,0.25)"/><circle r="5.5" fill="#f59e0b"/></g>
-            <g transform="translate(275,180)"><circle r="10" fill="rgba(245,158,11,0.25)"/><circle r="5.5" fill="#f59e0b"/></g>
-            <!-- Rouges (clignotants) -->
-            <g transform="translate(340,125)">
-              <circle class="map-red-halo" r="12" fill="rgba(239,68,68,0.45)"/>
-              <circle class="map-red-core" r="6" fill="#ef4444"/>
+
+            <!-- Marqueur site à surveiller (Orange) -->
+            <g id="mapPinEcolePasteur" transform="translate(165,205)" style="cursor:pointer;" onclick="openAssignModal('AL-03')">
+              <circle id="ecolePasteurHalo" r="11" fill="rgba(245,158,11,0.3)"/>
+              <circle id="ecolePasteurCore" r="6" fill="#f59e0b"/>
+              <text id="ecolePasteurLabel" x="12" y="4" fill="#fde68a" font-size="10.5" font-weight="bold">École Pasteur</text>
             </g>
-            <g transform="translate(405,125)">
-              <circle class="map-red-halo" r="12" fill="rgba(239,68,68,0.45)"/>
-              <circle class="map-red-core" r="6" fill="#ef4444"/>
+
+            <!-- 3 Points Rouges Clignotants = 3 Pannes Réelles -->
+            <!-- Point rouge 1 : Mairie Centrale (AL-01) -->
+            <g id="mapPinMairie" transform="translate(320,125)" style="cursor:pointer;" onclick="openAssignModal('AL-01')">
+              <circle id="mairieHalo" class="map-red-halo" r="14" fill="rgba(239,68,68,0.5)"/>
+              <circle id="mairieCore" class="map-red-core" r="7" fill="#ef4444"/>
+              <text id="mairieLabel" x="14" y="4" fill="#fca5a5" font-size="11" font-weight="bold">Mairie Centrale</text>
             </g>
-            <g id="mapPinPoleTech" transform="translate(365,215)">
+
+            <!-- Point rouge 2 : Chaufferie Nord (AL-02) -->
+            <g id="mapPinChaufferie" transform="translate(405,135)" style="cursor:pointer;" onclick="openAssignModal('AL-02')">
+              <circle id="chaufferieHalo" class="map-red-halo" r="14" fill="rgba(239,68,68,0.5)"/>
+              <circle id="chaufferieCore" class="map-red-core" r="7" fill="#ef4444"/>
+              <text id="chaufferieLabel" x="14" y="4" fill="#fca5a5" font-size="11" font-weight="bold">Chaufferie Nord</text>
+            </g>
+
+            <!-- Point rouge 3 : Pôle Technique (AL-04) -->
+            <g id="mapPinPoleTech" transform="translate(365,225)" style="cursor:pointer;" onclick="openAssignModal('AL-04')">
               <circle id="poleTechHalo" class="map-red-halo" r="14" fill="rgba(239,68,68,0.5)"/>
               <circle id="poleTechCore" class="map-red-core" r="7" fill="#ef4444"/>
-              <text x="14" y="4" fill="#fca5a5" font-size="11" font-weight="bold">Pôle Technique</text>
+              <text id="poleTechLabel" x="14" y="4" fill="#fca5a5" font-size="11" font-weight="bold">Pôle Technique</text>
             </g>
           </svg>
         </div>
 
         <div class="site-list">
-          <div class="site-row" onclick="inspectSite('Mairie Centrale')">
+          <div class="site-row alert-highlight" id="siteMairie" onclick="openAssignModal('AL-01')">
             <div>
               <strong style="font-size:15px;">Mairie Centrale</strong>
-              <div style="font-size:11.5px; color:var(--text-secondary);">Automate Wago PFC200 • CTA-01</div>
+              <div style="font-size:11.5px; color:#fca5a5;" id="mairieSub">Défaut variateur CTA-01 • Cliquez pour assigner</div>
             </div>
-            <div class="badge-status-cell"><span class="badge-status ok">operational</span></div>
+            <div class="badge-status-cell"><span class="badge-status crit" id="mairieBadge">alerte</span></div>
             <div style="text-align:right;">
               <div style="font-weight:700;">78 kW</div>
-              <div style="font-size:12px; color:var(--green);">Modbus OK</div>
+              <div style="font-size:12px; color:var(--red); font-weight:700;" id="mairieProto">CTA-01 DÉFAUT</div>
             </div>
           </div>
 
-          <div class="site-row" onclick="inspectSite('École Pasteur')">
+          <div class="site-row alert-highlight" id="siteChaufferie" onclick="openAssignModal('AL-02')">
             <div>
-              <strong style="font-size:15px;">École Pasteur</strong>
-              <div style="font-size:11.5px; color:var(--text-secondary);">Sous-station Chaufferie Gaz 02</div>
+              <strong style="font-size:15px;">Chaufferie Nord</strong>
+              <div style="font-size:11.5px; color:#fca5a5;" id="chaufferieSub">Chaudière Gaz 02 — Pression limite • Cliquez pour assigner</div>
             </div>
-            <div class="badge-status-cell"><span class="badge-status warn">surveiller</span></div>
+            <div class="badge-status-cell"><span class="badge-status crit" id="chaufferieBadge">alerte</span></div>
             <div style="text-align:right;">
-              <div style="font-weight:700;">55 kW</div>
-              <div style="font-size:12px; color:var(--green);">Modbus OK</div>
-            </div>
-          </div>
-
-          <div class="site-row" onclick="inspectSite('Gymnase Monnet')">
-            <div>
-              <strong style="font-size:15px;">Gymnase Monnet</strong>
-              <div style="font-size:11.5px; color:var(--text-secondary);">Traitement d'air &amp; ECS</div>
-            </div>
-            <div class="badge-status-cell"><span class="badge-status ok">operational</span></div>
-            <div style="text-align:right;">
-              <div style="font-weight:700;">92 kW</div>
-              <div style="font-size:12px; color:var(--green);">BACnet OK</div>
-            </div>
-          </div>
-
-          <div class="site-row" onclick="inspectSite('Médiathèque')">
-            <div>
-              <strong style="font-size:15px;">Médiathèque</strong>
-              <div style="font-size:11.5px; color:var(--text-secondary);">Zone tertiaire R+1 / R+2</div>
-            </div>
-            <div class="badge-status-cell"><span class="badge-status ok">operational</span></div>
-            <div style="text-align:right;">
-              <div style="font-weight:700;">61 kW</div>
-              <div style="font-size:12px; color:var(--green);">Modbus OK</div>
+              <div style="font-weight:700;">64 kW</div>
+              <div style="font-size:12px; color:var(--red); font-weight:700;" id="chaufferieProto">PRESSION 0,9 BAR</div>
             </div>
           </div>
 
@@ -1224,6 +1216,30 @@
             <div style="text-align:right;">
               <div style="font-weight:700;">42 kW</div>
               <div style="font-size:12px; color:var(--red); font-weight:700;" id="poleTechProto">BACnet OFFLINE</div>
+            </div>
+          </div>
+
+          <div class="site-row warn-highlight" id="siteEcolePasteur" onclick="openAssignModal('AL-03')">
+            <div>
+              <strong style="font-size:15px;">École Pasteur</strong>
+              <div style="font-size:11.5px; color:#fde68a;" id="ecolePasteurSub">Filtre CTA-04 — Encrassement 88% • Cliquez pour planifier</div>
+            </div>
+            <div class="badge-status-cell"><span class="badge-status warn" id="ecolePasteurBadge">surveiller</span></div>
+            <div style="text-align:right;">
+              <div style="font-weight:700;">55 kW</div>
+              <div style="font-size:12px; color:var(--amber); font-weight:700;" id="ecolePasteurProto">ΔP FILTRE ÉLEVÉE</div>
+            </div>
+          </div>
+
+          <div class="site-row" onclick="inspectSite('Gymnase Monnet')">
+            <div>
+              <strong style="font-size:15px;">Gymnase Monnet</strong>
+              <div style="font-size:11.5px; color:var(--text-secondary);">Traitement d'air &amp; ECS</div>
+            </div>
+            <div class="badge-status-cell"><span class="badge-status ok">operational</span></div>
+            <div style="text-align:right;">
+              <div style="font-weight:700;">92 kW</div>
+              <div style="font-size:12px; color:var(--green);">BACnet OK</div>
             </div>
           </div>
         </div>
@@ -1935,10 +1951,11 @@
   const INITIAL_ALARMS = [
     {
       id: 'AL-01',
+      siteId: 'mairie',
       severity: 'crit',
       sevLabel: 'CRITIQUE',
       time: '10:42',
-      equip: 'CTA-01 Mairie',
+      equip: 'CTA-01 Mairie Centrale',
       desc: 'Défaut variateur — Vitesse ventilateur limitée à 35%',
       mode: 'mode3',
       expectedDiag: 'consignation_secu',
@@ -1953,11 +1970,12 @@
     },
     {
       id: 'AL-02',
-      severity: 'maj',
-      sevLabel: 'MAJEUR',
+      siteId: 'chaufferie',
+      severity: 'crit',
+      sevLabel: 'CRITIQUE',
       time: '10:38',
-      equip: 'Chaudière Gaz 02',
-      desc: 'Pression limite réseau primaire (0,9 bar)',
+      equip: 'Chaudière Gaz 02 (Chaufferie Nord)',
+      desc: 'Pression limite réseau primaire (0,9 bar) — Risque coupure',
       mode: 'mode3',
       expectedDiag: 'verif_terrain',
       expectedTech: 'tech3',
@@ -1971,10 +1989,11 @@
     },
     {
       id: 'AL-03',
+      siteId: 'ecole',
       severity: 'warn',
       sevLabel: 'AVERTISSEMENT',
       time: '10:25',
-      equip: 'Filtre CTA-04',
+      equip: 'Filtre CTA-04 (École Pasteur)',
       desc: 'Encrassement 88% — Perte de charge élevée',
       mode: 'mode3',
       expectedDiag: 'verif_terrain',
@@ -1989,6 +2008,7 @@
     },
     {
       id: 'AL-04',
+      siteId: 'poletech',
       severity: 'crit',
       sevLabel: 'CRITIQUE',
       time: '10:45',
@@ -2009,32 +2029,32 @@
 
   const SCENARIO_STEPS = [
     {
+      alarmId: 'AL-04',
+      targetMode: 'mode1',
+      title: 'Étape 1 : Rétablir la supervision du Pôle Technique (Alerte 1/3)',
+      instruction: 'Sur la carte (Mode 01) ou directement via l\'alerte, le Pôle Technique est en BACnet OFFLINE (point rouge). Lancez un télédiagnostic GTB et dépêchez l\'automaticien réseau (P1).',
+      hint: 'Indice : Cliquez sur le point rouge "Pôle Technique" (Mode 01), choisissez "Télédiagnostic GTB & lecture registres" puis Karim Benali en P1.'
+    },
+    {
       alarmId: 'AL-01',
       targetMode: 'mode3',
-      title: 'Étape 1 : Traiter l\'alarme CRITIQUE sur la CTA-01 Mairie',
-      instruction: 'Un défaut variateur dégrade le soufflage en R+2 (voir Mode 04). Ouvrez l\'alarme, choisissez l\'action de 1er niveau adaptée, puis assignez le spécialiste disponible le plus rapide (P1).',
+      title: 'Étape 2 : Traiter le défaut variateur sur Mairie Centrale — CTA-01 (Alerte 2/3)',
+      instruction: 'Un défaut variateur dégrade le soufflage en R+2 (voir Mode 04). Ouvrez l\'alerte CTA-01, choisissez l\'action de 1er niveau adaptée, puis assignez la spécialiste disponible la plus rapide (P1).',
       hint: 'Indice : Consignez/sécurisez d\'abord l\'équipement (Étape A), puis missionnez Sophie Laurent (spécialiste CVC & Variateurs, ETA 12 min) en P1.'
     },
     {
       alarmId: 'AL-02',
       targetMode: 'mode3',
-      title: 'Étape 2 : Sécuriser la Chaudière Gaz 02 (Alarme MAJEURE)',
-      instruction: 'La pression hydraulique est en limite basse (0,9 bar). Effectuez le diagnostic de 1er niveau et missionnez le thermicien compétent (P2).',
+      title: 'Étape 3 : Sécuriser la Chaudière Gaz 02 — Chaufferie Nord (Alerte 3/3)',
+      instruction: 'La pression hydraulique est en limite basse (0,9 bar) sur Chaufferie Nord. Effectuez le diagnostic de 1er niveau et missionnez le thermicien compétent (P2).',
       hint: 'Indice : Demandez une vérification terrain & mesures (Étape A), puis assignez Marc Delacroix (Thermicien Chaufferie Gaz) en P2.'
     },
     {
       alarmId: 'AL-03',
       targetMode: 'mode3',
-      title: 'Étape 3 : Planifier la maintenance préventive sur le Filtre CTA-04',
-      instruction: 'L\'encrassement atteint 88%. Nadia Moreau est actuellement en intervention (libre dans 40 min) : cette alerte étant un avertissement planifiable (P3), son ETA reste cohérent.',
+      title: 'Étape 4 : Planifier la maintenance du Filtre CTA-04 — École Pasteur (À surveiller)',
+      instruction: 'L\'encrassement atteint 88% à l\'École Pasteur. Nadia Moreau est actuellement en intervention (libre dans 40 min) : cette alerte étant planifiable (P3), son ETA reste cohérent.',
       hint: 'Indice : Choisissez une vérification terrain (ΔP filtres) puis planifiez Nadia Moreau en priorité P3 avec le motif "Maintenance préventive planifiable".'
-    },
-    {
-      alarmId: 'AL-04',
-      targetMode: 'mode1',
-      title: 'Étape 4 : Rétablir la supervision du Pôle Technique (Mode 01)',
-      instruction: 'Basculez sur le "Mode 01 • Sites" : le Pôle Technique est en BACnet OFFLINE. Lancez un télédiagnostic GTB et dépêchez l\'automaticien réseau (P1).',
-      hint: 'Indice : Dans Mode 01, cliquez sur "Pôle Technique", choisissez "Télédiagnostic GTB & lecture registres" puis Karim Benali en P1.'
     }
   ];
 
@@ -2333,27 +2353,104 @@
       document.getElementById('z2Co2Bar').style.width = '54%';
       document.getElementById('z2Co2Bar').style.background = 'var(--green)';
       document.getElementById('kpiComfort').textContent = '96/100';
+
+      // Mise à jour Mode 01 : Mairie Centrale passe au vert (operational)
+      document.getElementById('siteMairie').classList.remove('alert-highlight');
+      document.getElementById('mairieBadge').className = 'badge-status ok';
+      document.getElementById('mairieBadge').textContent = 'operational';
+      document.getElementById('mairieProto').textContent = 'Modbus OK';
+      document.getElementById('mairieProto').style.color = 'var(--green)';
+      document.getElementById('mairieSub').textContent = 'Sophie Laurent en intervention • CTA-01 rétablie';
+
+      const mHalo = document.getElementById('mairieHalo');
+      const mCore = document.getElementById('mairieCore');
+      mHalo.classList.remove('map-red-halo');
+      mCore.classList.remove('map-red-core');
+      mHalo.setAttribute('r', '10');
+      mHalo.setAttribute('fill', 'rgba(124,227,82,0.25)');
+      mCore.setAttribute('r', '5.5');
+      mCore.setAttribute('fill', '#7ce352');
+      document.getElementById('mairieLabel').setAttribute('fill', '#bbf7d0');
     }
+
     if (alarmId === 'AL-02') {
       document.getElementById('gaugeBoilerText').textContent = 'Santé : 92% (Contrôle réseau)';
+
+      // Mise à jour Mode 01 : Chaufferie Nord passe au vert (operational)
+      document.getElementById('siteChaufferie').classList.remove('alert-highlight');
+      document.getElementById('chaufferieBadge').className = 'badge-status ok';
+      document.getElementById('chaufferieBadge').textContent = 'operational';
+      document.getElementById('chaufferieProto').textContent = 'Modbus OK';
+      document.getElementById('chaufferieProto').style.color = 'var(--green)';
+      document.getElementById('chaufferieSub').textContent = 'Marc Delacroix missionné • Pression stabilisée';
+
+      const cHalo = document.getElementById('chaufferieHalo');
+      const cCore = document.getElementById('chaufferieCore');
+      cHalo.classList.remove('map-red-halo');
+      cCore.classList.remove('map-red-core');
+      cHalo.setAttribute('r', '10');
+      cHalo.setAttribute('fill', 'rgba(124,227,82,0.25)');
+      cCore.setAttribute('r', '5.5');
+      cCore.setAttribute('fill', '#7ce352');
+      document.getElementById('chaufferieLabel').setAttribute('fill', '#bbf7d0');
     }
+
+    if (alarmId === 'AL-03') {
+      // Mise à jour Mode 01 : École Pasteur passe de surveiller à operational
+      document.getElementById('siteEcolePasteur').classList.remove('warn-highlight');
+      document.getElementById('ecolePasteurBadge').className = 'badge-status ok';
+      document.getElementById('ecolePasteurBadge').textContent = 'operational';
+      document.getElementById('ecolePasteurProto').textContent = 'Modbus OK';
+      document.getElementById('ecolePasteurProto').style.color = 'var(--green)';
+      document.getElementById('ecolePasteurSub').textContent = 'Nadia Moreau planifiée • Remplacement filtre CTA-04';
+
+      const eHalo = document.getElementById('ecolePasteurHalo');
+      const eCore = document.getElementById('ecolePasteurCore');
+      eHalo.setAttribute('r', '10');
+      eHalo.setAttribute('fill', 'rgba(124,227,82,0.25)');
+      eCore.setAttribute('r', '5.5');
+      eCore.setAttribute('fill', '#7ce352');
+      document.getElementById('ecolePasteurLabel').setAttribute('fill', '#bbf7d0');
+    }
+
     if (alarmId === 'AL-04') {
+      // Mise à jour Mode 01 : Pôle Technique passe au vert (operational)
       const row = document.getElementById('sitePoleTech');
       row.classList.remove('alert-highlight');
-      document.getElementById('poleTechBadge').className = 'badge-status warn';
-      document.getElementById('poleTechBadge').textContent = 'intervention';
-      document.getElementById('poleTechProto').textContent = 'BACnet RECONNEXION';
-      document.getElementById('poleTechProto').style.color = 'var(--amber)';
-      document.getElementById('poleTechSub').textContent = 'Karim Benali dépêché sur site';
-      document.getElementById('m1AlertCount').innerHTML = '▲ <strong>0</strong> ALERTE';
+      document.getElementById('poleTechBadge').className = 'badge-status ok';
+      document.getElementById('poleTechBadge').textContent = 'operational';
+      document.getElementById('poleTechProto').textContent = 'BACnet OK';
+      document.getElementById('poleTechProto').style.color = 'var(--green)';
+      document.getElementById('poleTechSub').textContent = 'Karim Benali dépêché sur site • Bus IP rétabli';
+
+      const pHalo = document.getElementById('poleTechHalo');
+      const pCore = document.getElementById('poleTechCore');
+      pHalo.classList.remove('map-red-halo');
+      pCore.classList.remove('map-red-core');
+      pHalo.setAttribute('r', '10');
+      pHalo.setAttribute('fill', 'rgba(124,227,82,0.25)');
+      pCore.setAttribute('r', '5.5');
+      pCore.setAttribute('fill', '#7ce352');
+      document.getElementById('poleTechLabel').setAttribute('fill', '#bbf7d0');
     }
   }
 
   function updateKPIs() {
-    const remaining = alarms.filter(a => !a.assignedTo).length;
+    const remainingCrit = alarms.filter(a => a.severity === 'crit' && !a.assignedTo).length;
+    const remainingWarn = alarms.filter(a => a.severity === 'warn' && !a.assignedTo).length;
+    const resolvedTotal = alarms.filter(a => Boolean(a.assignedTo)).length;
+    const totalRemaining = alarms.filter(a => !a.assignedTo).length;
+
+    // Compteurs dynamiques Mode 01 (45 sites total = 41 op initiaux + 1 warn + 3 crit)
+    const opSitesCount = 41 + resolvedTotal;
+    document.getElementById('m1OpCount').innerHTML = `<strong>${opSitesCount}</strong> OPÉRATIONNEL${opSitesCount > 1 ? 'S' : ''}`;
+    document.getElementById('m1WarnCount').innerHTML = `▲ <strong>${remainingWarn}</strong> À SURVEILLER`;
+    document.getElementById('m1AlertCount').innerHTML = `▲ <strong>${remainingCrit}</strong> ALERTE${remainingCrit > 1 ? 'S' : ''}`;
+
+    // Compteur dynamique Mode 03
     const kpiAlarms = document.getElementById('kpiActiveAlarms');
-    if (remaining > 0) {
-      kpiAlarms.textContent = `▲ ${remaining} ALARME${remaining > 1 ? 'S' : ''} ACTIVE${remaining > 1 ? 'S' : ''}`;
+    if (totalRemaining > 0) {
+      kpiAlarms.textContent = `▲ ${totalRemaining} ALARME${totalRemaining > 1 ? 'S' : ''} ACTIVE${totalRemaining > 1 ? 'S' : ''}`;
       kpiAlarms.className = 'kpi-value red';
     } else {
       kpiAlarms.textContent = '✓ TOUTES TRAITÉES';
@@ -2389,11 +2486,90 @@
     currentStepIndex = 0;
     totalScore = 0;
     decisionLogs = [];
+
+    // Réinitialiser l'état visuel du Mode 01 (carte + liste)
+    document.getElementById('siteMairie').className = 'site-row alert-highlight';
+    document.getElementById('mairieBadge').className = 'badge-status crit';
+    document.getElementById('mairieBadge').textContent = 'alerte';
+    document.getElementById('mairieProto').textContent = 'CTA-01 DÉFAUT';
+    document.getElementById('mairieProto').style.color = 'var(--red)';
+    document.getElementById('mairieSub').textContent = 'Défaut variateur CTA-01 • Cliquez pour assigner';
+    const mHalo = document.getElementById('mairieHalo');
+    const mCore = document.getElementById('mairieCore');
+    mHalo.setAttribute('class', 'map-red-halo');
+    mCore.setAttribute('class', 'map-red-core');
+    mHalo.setAttribute('r', '14');
+    mHalo.setAttribute('fill', 'rgba(239,68,68,0.5)');
+    mCore.setAttribute('r', '7');
+    mCore.setAttribute('fill', '#ef4444');
+    document.getElementById('mairieLabel').setAttribute('fill', '#fca5a5');
+
+    document.getElementById('siteChaufferie').className = 'site-row alert-highlight';
+    document.getElementById('chaufferieBadge').className = 'badge-status crit';
+    document.getElementById('chaufferieBadge').textContent = 'alerte';
+    document.getElementById('chaufferieProto').textContent = 'PRESSION 0,9 BAR';
+    document.getElementById('chaufferieProto').style.color = 'var(--red)';
+    document.getElementById('chaufferieSub').textContent = 'Chaudière Gaz 02 — Pression limite • Cliquez pour assigner';
+    const cHalo = document.getElementById('chaufferieHalo');
+    const cCore = document.getElementById('chaufferieCore');
+    cHalo.setAttribute('class', 'map-red-halo');
+    cCore.setAttribute('class', 'map-red-core');
+    cHalo.setAttribute('r', '14');
+    cHalo.setAttribute('fill', 'rgba(239,68,68,0.5)');
+    cCore.setAttribute('r', '7');
+    cCore.setAttribute('fill', '#ef4444');
+    document.getElementById('chaufferieLabel').setAttribute('fill', '#fca5a5');
+
+    document.getElementById('sitePoleTech').className = 'site-row alert-highlight';
+    document.getElementById('poleTechBadge').className = 'badge-status crit';
+    document.getElementById('poleTechBadge').textContent = 'alerte';
+    document.getElementById('poleTechProto').textContent = 'BACnet OFFLINE';
+    document.getElementById('poleTechProto').style.color = 'var(--red)';
+    document.getElementById('poleTechSub').textContent = 'Perte communication bus IP • Cliquez pour assigner';
+    const pHalo = document.getElementById('poleTechHalo');
+    const pCore = document.getElementById('poleTechCore');
+    pHalo.setAttribute('class', 'map-red-halo');
+    pCore.setAttribute('class', 'map-red-core');
+    pHalo.setAttribute('r', '14');
+    pHalo.setAttribute('fill', 'rgba(239,68,68,0.5)');
+    pCore.setAttribute('r', '7');
+    pCore.setAttribute('fill', '#ef4444');
+    document.getElementById('poleTechLabel').setAttribute('fill', '#fca5a5');
+
+    document.getElementById('siteEcolePasteur').className = 'site-row warn-highlight';
+    document.getElementById('ecolePasteurBadge').className = 'badge-status warn';
+    document.getElementById('ecolePasteurBadge').textContent = 'surveiller';
+    document.getElementById('ecolePasteurProto').textContent = 'ΔP FILTRE ÉLEVÉE';
+    document.getElementById('ecolePasteurProto').style.color = 'var(--amber)';
+    document.getElementById('ecolePasteurSub').textContent = 'Filtre CTA-04 — Encrassement 88% • Cliquez pour planifier';
+    const eHalo = document.getElementById('ecolePasteurHalo');
+    const eCore = document.getElementById('ecolePasteurCore');
+    eHalo.setAttribute('r', '11');
+    eHalo.setAttribute('fill', 'rgba(245,158,11,0.3)');
+    eCore.setAttribute('r', '6');
+    eCore.setAttribute('fill', '#f59e0b');
+    document.getElementById('ecolePasteurLabel').setAttribute('fill', '#fde68a');
+
+    // Réinitialiser Mode 03 & Mode 04
+    document.getElementById('gaugeCtaText').textContent = 'Santé : 74%';
+    document.getElementById('gaugeCtaAlertIcon').style.display = 'block';
+    document.getElementById('gaugeBoilerText').textContent = 'Santé : 81%';
+    document.getElementById('ctaLoopBadge').textContent = 'Défaut Variateur';
+    document.getElementById('ctaLoopBadge').style.color = 'var(--red)';
+    document.getElementById('ctaSpeedVal').textContent = '35 % (Dégradé)';
+    document.getElementById('ctaSpeedVal').style.color = 'var(--amber)';
+    document.getElementById('z2Status').textContent = 'Débit réduit (CTA-01)';
+    document.getElementById('z2Status').style.color = 'var(--amber)';
+    document.getElementById('z2Co2').textContent = '780 ppm';
+    document.getElementById('z2Co2Bar').style.width = '78%';
+    document.getElementById('z2Co2Bar').style.background = 'var(--amber)';
+    document.getElementById('kpiComfort').textContent = '92/100';
+
     renderAlarms();
     updateKPIs();
     updateScenarioBanner();
-    switchView('mode3');
-    showToast('Simulateur réinitialisé', 'Toutes les alertes sont de nouveau actives pour une nouvelle session.', false);
+    switchView('mode1');
+    showToast('Simulateur réinitialisé', 'Les 3 alertes critiques et l\'avertissement sont de nouveau actifs.', false);
   }
 
   // =========================================================
